@@ -573,9 +573,14 @@
       clearTimeout(cloudT);
       await Cloud.saveSite(siteId, { design: S, name: S.t.brand.slice(0, 80) || "My site", html, published_at: new Date().toISOString() });
       if (siteRow.plan === "free") { siteRow.published_at = siteRow.published_at || new Date().toISOString(); labelExport(); }
+      /* the safety check switches a new free site on, or holds a page that looks like a scam for review */
+      const review = siteRow.plan === "owned" ? "ok" : await Cloud.safetyCheck(siteId);
+      if (review === "held") { toast("Thanks! We're taking a quick look at your site before it goes online. This usually takes less than a day."); btn.disabled = false; return; }
+      if (review === "suspended") { toast("This site has been taken offline for breaking our terms. Contact us if you think it's a mistake."); btn.disabled = false; return; }
       toast(siteRow.plan === "monthly" ? "Published. Your changes are live within a minute." : siteRow.plan === "free" ? "Published free at " + Cloud.address({ slug: siteRow.slug }) + ". Live within a minute." : "Saved. Your download is ready in your dashboard.");
     } catch (e) {
       /* the server turned it down because of a Free plan limit: say why, then show the plans */
+      if (/confirm your email|a day\./i.test(e.message || "")) { toast(e.message); btn.disabled = false; return; }
       if (/paid plan|Free plan/i.test(e.message || "")) { toast(e.message); btn.disabled = false; setTimeout(() => { location.href = "dashboard.html?plans=" + siteId; }, 2200); return; }
       toast(/too large|payload|8000000|10000000/i.test(e.message || "") ? "Your photos are too large to publish. Try smaller photos." : "Couldn't publish. Check your connection and try again.");
     }

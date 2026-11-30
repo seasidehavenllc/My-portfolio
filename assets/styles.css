@@ -673,3 +673,11 @@ span.as-badge.soon:active{transform:none}
 .legal-body ul{margin:12px 0;padding-left:22px;display:grid;gap:8px}
 .legal-body a{color:#7FE6F2}
 @media (max-width:860px){.legal{grid-template-columns:minmax(0,1fr);gap:28px}.legal-toc{position:static}}
+
+/* report a site */
+.report-f{max-width:640px;display:grid;gap:16px}
+.report-why{border:0;padding:0;margin:0;display:grid;gap:10px}
+.report-why legend{font-weight:600;margin-bottom:8px;color:#F4F7F8}
+.report-f small{color:var(--mute,#8A97A0);font-weight:400}
+.report-why label.check{flex-direction:row;align-items:center;gap:12px;font-size:.95rem;font-weight:400}
+.report-why input[type=radio]{width:18px;height:18px;margin:0;accent-color:#2EC5E0;flex:none}
