@@ -146,7 +146,7 @@ function safePage(res) {
     /* only Google Fonts may be linked in, besides icons */
     .on("link", { element(e) {
       const h = (e.getAttribute("href") || "").toLowerCase(), rel = (e.getAttribute("rel") || "").toLowerCase();
-      const fonts = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(h);
+      const fonts = /^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/.test(h);
       if (!(fonts && /stylesheet|preconnect/.test(rel)) && !/icon/.test(rel)) e.remove();
     } })
     .on("*", { element(e) {
