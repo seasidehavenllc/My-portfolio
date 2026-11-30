@@ -18,7 +18,7 @@ language sql immutable set search_path = '' as $$
     -- the starter designs a free site may be published with (ids from assets/templates.js)
     'templates', jsonb_build_array('harbor', 'ember', 'velvet', 'pulse', 'counsel', 'bloom', 'tide', 'saltwater', 'driftwood'),
     -- the badge added to free sites; set to '' for no badge
-    'badge', '<a href="https://seasidehavenllc.github.io/My-portfolio/?ref=badge" target="_blank" rel="noopener" style="position:fixed;right:12px;bottom:12px;z-index:2147483647;display:inline-flex;align-items:center;padding:8px 13px;border-radius:999px;background:#05080C;color:#F4F7F8;font:600 12px/1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:0;text-decoration:none;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35)">Made with Seaside Haven Studios</a>'
+    'badge', '<a href="https://studios.seasidehavenllc.com/?ref=badge" target="_blank" rel="noopener" style="position:fixed;right:12px;bottom:12px;z-index:2147483647;display:inline-flex;align-items:center;padding:8px 13px;border-radius:999px;background:#05080C;color:#F4F7F8;font:600 12px/1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:0;text-decoration:none;border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35)">Made with Seaside Haven Studios</a>'
   )
 $$;
 revoke all on function public.free_limits() from public;

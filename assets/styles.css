@@ -604,6 +604,8 @@ header.scrolled{background:rgba(5,8,12,.55);backdrop-filter:blur(22px) saturate(
 .as-badge{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 20px 0 16px;border-radius:14px;background:#000;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:transform .15s var(--out),box-shadow .2s}
 .as-badge:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
 .as-badge:active{transform:scale(.96)}
+.as-badge.soon small{color:#7FE6F2}
+span.as-badge.soon:active{transform:none}
 .as-badge svg{width:26px;height:26px;flex:none}
 .as-badge span{display:flex;flex-direction:column;font-size:1.3rem;font-weight:600;line-height:1;letter-spacing:-.01em}
 .as-badge small{font-size:.68rem;font-weight:500;letter-spacing:.01em;margin-bottom:3px}

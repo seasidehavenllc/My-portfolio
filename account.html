@@ -37,6 +37,7 @@
           <label id="aPass2L" hidden>Confirm password<span class="pw"><input name="password2" id="aPass2" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"></span></label>
           <label class="check" id="aKeepL"><input type="checkbox" id="aKeep" checked> Keep me signed in</label>
           <label id="aCodeL" hidden>Code from the email<input name="code" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="letter-spacing:.3em;font-size:1.3rem"></label>
+          <p class="meta-line" id="aAgree" hidden style="margin:0">By creating an account you agree to our <a href="terms.html">Terms of service</a> and <a href="privacy.html">Privacy policy</a>.</p>
           <button class="btn btn-grad" type="submit" id="aGo">Sign in</button>
           <button class="linkish" type="button" id="aForgot">Forgot your password?</button>
           <button class="linkish" type="button" id="aLinked" hidden>I tapped the link in the email</button>
@@ -44,6 +45,7 @@
         </form>
       </div>
       <p class="meta-line" style="text-align:center;margin-top:18px">Every account starts free, with one site online at your own Seaside address. Upgrade any time for every design and your own domain.</p>
+      <p class="meta-line" style="text-align:center;margin-top:8px"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a></p>
     </div>
   </div>
 </main>
@@ -82,6 +84,7 @@
     else { $("#aEmailL").hidden = m === "newpass"; $("#aPassL").hidden = m === "reset"; $("#aForgot").hidden = m !== "in"; }
     /* creating an account or choosing a new password: type it twice so a typo can't lock you out */
     $("#aPass2L").hidden = $("#aRules").hidden = !(m === "up" || m === "newpass");
+    $("#aAgree").hidden = m !== "up";
     showRules();
     form.password2.value = "";
     form.password.enterKeyHint = $("#aPass2L").hidden ? "go" : "next";
@@ -120,6 +123,7 @@
   if (Cloud.linkType() === "recovery") setMode("newpass");
   else if (Cloud.signedIn()) { location.replace(next); return; }
   else setMode(mode);
+  if (qp.get("deleted")) { say("Your account was deleted. Thanks for trying Seaside Haven Studios.", "ok"); history.replaceState(null, "", location.pathname); }
   /* welcome back: fill in the email used last time, so only the password is left */
   const last = Cloud.lastEmail();
   if (last && !form.email.value) { form.email.value = last; if (mode === "in") setTimeout(() => form.password.focus({ preventScroll: true }), 60); }

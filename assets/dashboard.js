@@ -11,6 +11,8 @@
   const qp = new URLSearchParams(location.search);
   const say = (el, text, kind = "err") => { el.textContent = text; el.className = "msg " + kind; el.hidden = !text; };
   const EP = CONFIG.editorPrice || {}, monthly = +EP.monthly || 0, pro = +EP.pro || 15, buy = +EP.buy || 0;
+  /* bought outright: the plan is Owned, or it was bought before a monthly plan started (owned flag) */
+  const canDownload = s => s.plan === "owned" || s.owned === true;
   const PLAN = { free: ["Free", "chip"], monthly: ["Live", "chip green"], owned: ["Owned", "chip sea"] };
   /* the Free plan: a free site is online once it has been published, at its free address only */
   const freeLive = s => s.plan === "free" && !!s.published_at;
@@ -237,7 +239,7 @@
      Free sites see the download locked, with the way to get it. Website and Pro sites are hosted
      by us and can't switch to Own it, so they get no row. */
   function dlRow(s) {
-    if (s.plan === "owned") return s.published_at ? `<button class="ax-li" type="button" data-act="download"><span class="ax-ic c6">${ic("dl")}</span><span class="ax-tx"><b>Download your site</b><small>One file you can host anywhere</small></span>${ic("right", "ax-chev")}</button>` : "";
+    if (canDownload(s)) return s.published_at ? `<button class="ax-li" type="button" data-act="download"><span class="ax-ic c6">${ic("dl")}</span><span class="ax-tx"><b>Download your site</b><small>One file you can host anywhere</small></span>${ic("right", "ax-chev")}</button>` : "";
     if (s.plan !== "free") return "";
     return `<button class="ax-li" type="button" data-act="buy"><span class="ax-ic c6">${ic("dl")}</span><span class="ax-tx"><b>Download your site</b><small>Locked. Comes with Own it, $${buy} once</small></span>${ic("right", "ax-chev")}</button>`;
   }
@@ -285,7 +287,7 @@
           <div class="ax-sub"><div>
             <button type="button" data-act="plans">${s.plan === "monthly" ? "Change plan" : "Choose a plan"}<span>${planName}</span></button>
             ${billing ? `<a data-billing href="${esc(Cloud.portal || "#")}" target="_blank" rel="noopener">Card, receipts and cancelling<span>Opens billing</span></a>` : ""}
-            ${s.plan === "owned" && s.published_at ? `<button type="button" data-act="download">Download your site<span>One file</span></button>` : s.plan === "free" ? `<button type="button" data-act="buy">Download your site<span>Only with Own it</span></button>` : ""}
+            ${canDownload(s) && s.published_at ? `<button type="button" data-act="download">Download your site<span>One file</span></button>` : s.plan === "free" ? `<button type="button" data-act="buy">Download your site<span>Only with Own it</span></button>` : ""}
           </div></div>
         </div>
         <button class="ax-li" type="button" data-act="integrations"><span class="ax-ic c4">${ic("plug")}</span><span class="ax-tx"><b>Add-ons</b><small>Contact form, booking, maps, chat and more</small></span>${ic("right", "ax-chev")}</button>
@@ -417,7 +419,7 @@
   /* ---------- download ---------- */
   async function download(s) {
     try {
-      if (s.plan !== "owned") { openPlans(s, "buy"); return; }
+      if (!canDownload(s)) { openPlans(s, "buy"); return; }
       const html = await Cloud.downloadSite(s.id);
       if (!html) return say($("#dMsg"), "Open the editor and press Save for download first.", "info");
       const a = document.createElement("a");
@@ -498,6 +500,18 @@
     if (Cloud.passwordProblem(p)) return say($("#dPassMsg"), Cloud.passwordProblem(p));
     if (p !== e.target.password2.value) return say($("#dPassMsg"), "The passwords don't match. Please type them again.");
     try { await Cloud.setPassword(p); e.target.password.value = e.target.password2.value = ""; dRules(); say($("#dPassMsg"), "Password changed.", "ok"); } catch (err) { say($("#dPassMsg"), err.message); }
+  });
+
+  /* ---------- delete account (the App Store requires this in the app) ---------- */
+  $("#dDelAcct").addEventListener("click", () => {
+    $("#dMe").close(); $("#dDelForm").confirm.value = ""; say($("#dDelMsg"), ""); $("#dDelDlg").showModal();
+  });
+  $("#dDelForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    if (e.target.confirm.value.trim().toUpperCase() !== "DELETE") return say($("#dDelMsg"), "Type DELETE in the box to confirm.");
+    const go = $("#dDelGo"); go.disabled = true; go.textContent = "Deleting…";
+    try { await Cloud.deleteAccount(); location.replace("account.html?deleted=1"); }
+    catch (err) { say($("#dDelMsg"), err.message); go.disabled = false; go.textContent = "Delete my account"; }
   });
 
   /* ---------- install as an app ---------- */

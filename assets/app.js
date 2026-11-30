@@ -25,9 +25,15 @@ $$(".yr").forEach(el => el.textContent = new Date().getFullYear());
 
 /* the iPhone app: a "Get the app" band in every footer, and App Store buttons that use CONFIG.appStore */
 const APPLE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.7.9-.8 0-2-.9-3.3-.8-1.7 0-3.2 1-4.1 2.5-1.8 3.1-.5 7.6 1.3 10.1.8 1.2 1.8 2.6 3.1 2.5 1.2 0 1.7-.8 3.2-.8 1.5 0 1.9.8 3.2.8 1.3 0 2.2-1.2 3-2.4.9-1.4 1.3-2.7 1.3-2.8 0 0-2.5-1-2.5-4.3zM14 5.4c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
-const appStoreUrl = () => CONFIG.appStore || "https://apps.apple.com/us/search?term=" + encodeURIComponent("Seaside Studios");
-const storeBadge = () => `<a class="as-badge" href="${appStoreUrl()}" target="_blank" rel="noopener">${APPLE}<span><small>Download on the</small>App Store</span></a>`;
+/* a real App Store link has a numeric app id (id1234567890); anything else means "not listed yet" */
+const appListed = () => /^https:\/\/apps\.apple\.com\/.*\/id[1-9]\d{5,}/.test(CONFIG.appStore || "");
+const storeBadge = () => appListed()
+  ? `<a class="as-badge" href="${CONFIG.appStore}" target="_blank" rel="noopener">${APPLE}<span><small>Download on the</small>App Store</span></a>`
+  : pageName() === "app.html"
+    ? `<span class="as-badge soon">${APPLE}<span><small>Coming soon to the</small>App Store</span></span>`
+    : `<a class="as-badge soon" href="app.html">${APPLE}<span><small>Coming soon to the</small>App Store</span></a>`;
 $$("[data-appstore]").forEach(el => el.outerHTML = storeBadge());
+if (!appListed()) $$("[data-appstore-eyebrow]").forEach(el => { el.lastChild.textContent = "Coming soon to the App Store"; });
 if (!document.documentElement.classList.contains("in-app") && pageName() !== "app.html") $$("footer > .wrap").forEach(w => {
   const band = document.createElement("div"); band.className = "f-app";
   band.innerHTML = `<a class="f-app-shot" href="app.html" aria-hidden="true" tabindex="-1"><img src="assets/app-home.jpg" alt="" loading="lazy" width="390" height="844"></a>

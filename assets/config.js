@@ -10,13 +10,14 @@ const CONFIG = {
      quote form. Set to false to turn checkout off. */
   cardCheckout: true,
 
-  /* The Seaside Studios iPhone app's App Store link, e.g. "https://apps.apple.com/us/app/seaside-studios/id1234567890".
-     Every "Download on the App Store" button on the site uses it. Leave it empty and those
-     buttons open the App Store search for the app instead. */
-  appStore: "https://apps.apple.com/us/app/seaside-studios/id0000000000",   // placeholder: swap in the real link once the app is listed
+  /* The Seaside Studios iPhone app's App Store link, e.g. "https://apps.apple.com/us/app/seaside-studios/id1234567890"
+     (App Store Connect, your app, App Information, "View on App Store"). Every App Store button on the
+     site uses it. Until a real link is here, those buttons say "Coming soon to the App Store" and open
+     the app page instead of a dead App Store link. */
+  appStore: "",
 
   /* Your website's address. The phone app sends people here after they pay. */
-  siteUrl: "https://seasidehavenllc.github.io/My-portfolio/",
+  siteUrl: "https://studios.seasidehavenllc.com/",
 
   /* Site editor prices. Designing is always free; these are what a visitor pays to keep the site.
      Change a number and it changes everywhere on the site. Change the same price in
