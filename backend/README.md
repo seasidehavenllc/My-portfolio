@@ -8,8 +8,9 @@ This folder holds the parts of the site that run on servers. The website itself 
 | `supabase/migrations/0003_free_plan.sql` | Supabase (run once, see "Free plan" below) | The Free plan: a free site can go online at its free address with a starter design and a small badge. The limits live in `free_limits()` and are checked by the database, so they hold for the website and the app alike. |
 | `supabase/migrations/0004_integrations.sql` | Supabase (run once, see "Integrations" below) | Integrations customers switch on for their own site, the Pro tier, and the contact form inbox. Decides which integrations each plan includes (`site_addons()`), so nothing can be unlocked from the browser. |
 | `supabase/migrations/0005_download_owned_only.sql` | Supabase (run once, **after** the website update that goes with it is live) | Downloading a site is only for sites bought outright (Owned). Customers can no longer read the published page from the database directly; the download comes from `site_download()`, which checks the plan on the server. |
-| `supabase/functions/forms` | Supabase Edge Function (deploy once) | Receives contact form messages from customer sites, keeps out spam, saves them to the customer's inbox, and on Pro passes them on to the customer's Zapier or webhook. |
-| `supabase/functions/stripe` | Supabase Edge Function (already deployed) | All card payments. Opens Stripe's card checkout for every package and plan, switches a site's plan on after payment, opens Stripe's billing page, and handles cancellations. Prices are set in this file. |
+| `supabase/migrations/0006_keep_owned_and_new_address.sql` | Supabase (run once, see "Update of December 2026") | A site bought outright stays downloadable when a later monthly plan ends, and the free badge links to the real website address. |
+| `supabase/functions/forms` | Supabase Edge Function (deploy once) | Receives contact form messages from customer sites, keeps out spam, saves them to the customer's inbox, emails the site owner about each new one, and on Pro passes them on to the customer's Zapier or webhook. |
+| `supabase/functions/stripe` | Supabase Edge Function (already deployed) | All card payments. Opens Stripe's card checkout for every package and plan, switches a site's plan on after payment, opens Stripe's billing page, handles cancellations, and deletes a customer's account when they ask (cancelling their plans first). Prices are set in this file. |
 | `cloudflare/worker.js` | Cloudflare Worker | Serves `<name>.seasidehavenllc.com` and connected customer domains. It only serves sites on an active plan, and adds the integrations each site has switched on as the page goes out. |
 
 On the website: `account.html` (sign in), `dashboard.html` (the customer's sites), `assets/cloud.js` (accounts), `assets/pay.js` (checkout buttons), `paid.html` (where the phone app's checkout lands) and the editor's Publish button. The phone app is in `../app`.
@@ -120,9 +121,26 @@ That's all. From then on customers switch integrations on themselves in **My sit
 
 **Moving an integration to another plan:** change the lists in `site_addons()` in `0004_integrations.sql` (run it again) and the `tier` in `assets/integrations.js`.
 
+### 8. Update of December 2026 (one time, about 10 minutes)
+1. **Database.** [Supabase, SQL Editor](https://supabase.com/dashboard/project/sspihydntrcmdaxjxjnu/sql/new): paste the whole of `supabase/migrations/0006_keep_owned_and_new_address.sql` and press **Run**.
+2. **Functions.** Redeploy `stripe` (account deletion, and bought-outright sites keep their download) and `forms` (new-message emails) from this folder, both with **Verify JWT** off as before.
+3. **New-message emails.** Make a free account at [resend.com](https://resend.com), add and verify the domain `seasidehavenllc.com` (it gives you DNS records to add in Cloudflare), and create an API key. In Supabase, Edge Functions, Secrets, add `RESEND_API_KEY` (the key) and `MAIL_FROM` (for example `Seaside Haven Studios <hello@seasidehavenllc.com>`). The same Resend account can be the SMTP sender for sign-up and password emails (step 4), which also lifts Supabase's few-emails-an-hour limit. Until the key is in, messages still land in the inbox, just without the email.
+4. **Website address.** In Supabase, Authentication, URL Configuration, set **Site URL** to `https://studios.seasidehavenllc.com` and add `https://studios.seasidehavenllc.com/*` under Redirect URLs (keep the old github.io entry until everyone is on the new app build). In the Cloudflare Worker, set `HOME_URL` to `https://studios.seasidehavenllc.com/`.
+
+Account deletion needs nothing else: customers find it in the app and dashboard under their account, **Delete account**. It cancels their monthly plans straight away, then deletes the account, its sites and messages.
+
+### 9. Moving customer sites to their own domain (recommended)
+Customer pages are written by customers, so a bad actor on the free plan could put a scam page at `<name>.seasidehavenllc.com`, the same domain as your website and email. Google Safe Browsing and email filters judge a whole domain, so one bad page could hurt both. Big builders keep customer sites on a separate domain for this reason (Wix uses wixsite.com). Everything here is ready for it:
+1. Buy a short domain only for customer sites (for example `seasidesites.com`) and add it to Cloudflare (Free plan).
+2. In its DNS add a **proxied** `AAAA` record `*` pointing to `100::`, and on the Worker add the route `*.<new domain>/*` (keep the old `*.seasidehavenllc.com/*` route).
+3. Worker variables: `BASE_DOMAIN` = the new domain, `OLD_DOMAIN` = `seasidehavenllc.com`, `APP_DOMAIN` = `seasidehavenllc.com`. Old addresses now forward to the same name on the new domain, and the bare new domain sends people to `HOME_URL`.
+4. In `assets/config.js` set `CONFIG.cloud.domain` to the new domain, and merge.
+5. Customers' own domains keep working. New ones are shown the new address for their DNS records.
+
 ## Good to know
 
 - **Limits:** 20 sites per account, about 8 MB of design and 10 MB of published page per site.
+- **Website statistics:** paste a Cloudflare Web Analytics token into `CONFIG.analytics.cloudflare` in `assets/config.js` (no cookies, no banner needed).
 - **Download lock:** the editor builds pages in the browser, so a technical customer on the free plan could still copy their own design. Hosting is fully enforced on the server.
 - **Changing a price:** change it in `supabase/functions/stripe/index.ts` and redeploy the function, and change the number shown on the site (`CONFIG.editorPrice`, or the pricing pages for studio packages).
 - **Phone app:** see `../app/README.md`. The website is also installable from the browser (Add to Home Screen).
