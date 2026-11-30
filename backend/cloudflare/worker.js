@@ -60,6 +60,8 @@ export default {
     const who = host.endsWith("." + env.BASE_DOMAIN) ? { sub: host.slice(0, -(env.BASE_DOMAIN.length + 1)) } : { domain: host.replace(/^www\./, "") };
 
     if (url.pathname === "/__form" && request.method === "POST") return sendForm(request, env, host, who);
+    /* "Report this site": the studio's report page, with this address filled in */
+    if (url.pathname === "/__report") return Response.redirect(`${String(env.HOME_URL || `https://${env.BASE_DOMAIN}/`).replace(/\/?$/, "/")}report.html?site=${encodeURIComponent(host)}`, 302);
     if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
 
     const cache = caches.default, key = new Request(`https://${host}/__site`, { method: "GET" });
@@ -76,6 +78,11 @@ export default {
       if (typeof html !== "string" || !html) {
         return new Response(page("No site here yet", "This address isn't published right now.", env.HOME_URL), { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       }
+      /* safety first: the page was built in the customer's browser, so it is never trusted as is.
+         Anything that could collect passwords or card numbers, run code or pull in another site is
+         taken out before the page goes out (see safePage below). If that fails, nothing is served. */
+      try { html = await safePage(new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } })).text(); }
+      catch (e) { return new Response(page("We'll be right back", "This site is having a short hiccup. Please try again in a minute."), { status: 502, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }); }
       /* integrations: if the lookup fails, the site still goes out, just without them */
       let addons = null;
       try { addons = a && a.ok ? await a.json() : null; } catch (e) { addons = null; }
@@ -89,7 +96,10 @@ export default {
           // short cache: an update, a switched-on integration or a cancelled plan shows up within a minute
           "Cache-Control": "public, max-age=60",
           "X-Content-Type-Options": "nosniff",
-          "Referrer-Policy": "strict-origin-when-cross-origin"
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          // forms may only post back to this site (our contact form) or to Mailchimp; nothing can frame the page
+          "Content-Security-Policy": "form-action 'self' https://*.list-manage.com; base-uri 'none'; object-src 'none'; frame-ancestors 'self'",
+          "X-Frame-Options": "SAMEORIGIN"
         }
       });
       ctx.waitUntil(cache.put(key, res.clone()));
@@ -116,6 +126,39 @@ async function sendForm(request, env, host, who) {
   if (!r) return reply({ error: "Couldn't send your message. Please try again." }, 502);
   const d = await r.json().catch(() => ({}));
   return reply(r.ok ? { ok: true } : { error: d.error || "Couldn't send your message. Please try again." }, r.ok ? 200 : r.status);
+}
+
+/* ---------- safety: what a customer page may contain ----------
+   The editor only ever makes pages out of text, pictures, links, styles, Google Fonts and one small
+   script that switches between the site's pages. So everything else is removed: forms and form fields
+   (the only way a page can ask for a password or card number), every script (the page switcher is put
+   back below), frames, plugins, redirects, inline event handlers and javascript: links. Integrations
+   the customer switches on (contact form, booking, chat...) are added after this, by the Worker itself. */
+const NAV_SCRIPT = `<script>document.addEventListener("click",function(e){var b=e.target.closest("[data-burger]");if(b){b.closest(".tp").classList.toggle("menu-open");return}var a=e.target.closest("[data-pg]");if(a){e.preventDefault();var n=+a.getAttribute("data-pg");document.querySelectorAll(".pg").forEach(function(p,i){p.classList.toggle("on",i===n)});window.scrollTo(0,0)}});</script>`;
+const BAD_URL = /^\s*(javascript|vbscript|data:(?!image\/(png|jpe?g|gif|webp|avif|svg\+xml)[;,]))/i;
+function safePage(res) {
+  const drop = { element(e) { e.remove(); } };
+  const unwrap = { element(e) { e.removeAndKeepContent(); } };
+  return new HTMLRewriter()
+    .on("script, iframe, frame, frameset, object, embed, applet, portal, base, input, textarea, select, option, button, keygen", drop)
+    .on("form", unwrap)
+    .on("meta[http-equiv]", drop)
+    /* only Google Fonts may be linked in, besides icons */
+    .on("link", { element(e) {
+      const h = (e.getAttribute("href") || "").toLowerCase(), rel = (e.getAttribute("rel") || "").toLowerCase();
+      const fonts = /^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/.test(h);
+      if (!(fonts && /stylesheet|preconnect/.test(rel)) && !/icon/.test(rel)) e.remove();
+    } })
+    .on("*", { element(e) {
+      for (const [name, value] of [...e.attributes]) {
+        const n = name.toLowerCase();
+        if (n.startsWith("on") || n === "formaction" || n === "srcdoc" || n === "ping") e.removeAttribute(name);
+        else if (["href", "src", "action", "xlink:href", "poster", "data", "background", "srcset"].includes(n) && BAD_URL.test(value)) e.removeAttribute(name);
+      }
+      if ((e.getAttribute("contenteditable") || "") !== "") e.removeAttribute("contenteditable");
+    } })
+    .on("body", { element(e) { e.append(NAV_SCRIPT, { html: true }); } })
+    .transform(res);
 }
 
 /* ---------- integrations: checked, escaped and added to the page ---------- */

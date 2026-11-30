@@ -9,6 +9,8 @@ This folder holds the parts of the site that run on servers. The website itself 
 | `supabase/migrations/0004_integrations.sql` | Supabase (run once, see "Integrations" below) | Integrations customers switch on for their own site, the Pro tier, and the contact form inbox. Decides which integrations each plan includes (`site_addons()`), so nothing can be unlocked from the browser. |
 | `supabase/migrations/0005_download_owned_only.sql` | Supabase (run once, **after** the website update that goes with it is live) | Downloading a site is only for sites bought outright (Owned). Customers can no longer read the published page from the database directly; the download comes from `site_download()`, which checks the plan on the server. |
 | `supabase/migrations/0006_keep_owned_and_new_address.sql` | Supabase (run once, see "Update of December 2026") | A site bought outright stays downloadable when a later monthly plan ends, and the free badge links to the real website address. |
+| `supabase/migrations/0007_safety.sql` | Supabase (run once, see "Safety") | Keeps scam pages off customer sites: blocks look-alike addresses, holds pages that ask for passwords or payment details, limits brand-new accounts, and only serves sites that passed review. |
+| `supabase/functions/safety` | Supabase Edge Function (deploy once) | Checks each newly published page's links with Google Safe Browsing and switches new free sites on, receives "Report this site", and emails you Approve / Take down buttons. |
 | `supabase/functions/forms` | Supabase Edge Function (deploy once) | Receives contact form messages from customer sites, keeps out spam, saves them to the customer's inbox, emails the site owner about each new one, and on Pro passes them on to the customer's Zapier or webhook. |
 | `supabase/functions/stripe` | Supabase Edge Function (already deployed) | All card payments. Opens Stripe's card checkout for every package and plan, switches a site's plan on after payment, opens Stripe's billing page, handles cancellations, and deletes a customer's account when they ask (cancelling their plans first). Prices are set in this file. |
 | `cloudflare/worker.js` | Cloudflare Worker | Serves `<name>.seasidehavenllc.com` and connected customer domains. It only serves sites on an active plan, and adds the integrations each site has switched on as the page goes out. |
@@ -136,6 +138,25 @@ Customer pages are written by customers, so a bad actor on the free plan could p
 3. Worker variables: `BASE_DOMAIN` = the new domain, `OLD_DOMAIN` = `seasidehavenllc.com`, `APP_DOMAIN` = `seasidehavenllc.com`. Old addresses now forward to the same name on the new domain, and the bare new domain sends people to `HOME_URL`.
 4. In `assets/config.js` set `CONFIG.cloud.domain` to the new domain, and merge.
 5. Customers' own domains keep working. New ones are shown the new address for their DNS records.
+
+### 10. Safety (one time, about 15 minutes)
+What it does, without any work from you day to day:
+- **Every customer page is cleaned as it goes out** (Worker). Forms, password and card fields, scripts, frames and redirects are removed, so a page can't collect anyone's login or card, even if someone bypasses the editor. Your own integrations (contact form, booking, chat...) are added after the clean-up, as before.
+- **Look-alike addresses are refused**, such as `paypal-help`, `secure-login-bank` or `apple-verify`.
+- **Pages that ask for passwords, bank, card or wallet details are held** offline, and you get an email with **Approve** and **Take down** buttons.
+- **Every link on a newly published page is checked** against Google Safe Browsing. A page linking to a known scam site is taken down by itself, and you get an email.
+- **"Report this site"**: a small Report link on free sites' badge, `<any site>/__report`, and `report.html` on your website. You get an email for every report, and three reports from different people in a day take a free site offline until you decide.
+- **Brand-new accounts** must confirm their email before publishing and can make 3 new sites a day.
+
+Setup, in this order:
+1. **Deploy the function.** Supabase, Edge Functions, **Deploy a new function**, name it `safety`, paste in `supabase/functions/safety/index.ts`, turn **Verify JWT** off, Deploy.
+2. **Its secrets** (Edge Functions, Secrets): `SAFETY_SECRET` = any long random text (40+ characters; it signs the Approve / Take down buttons), `ADMIN_EMAIL` = where reports go (for example `info@seasidehavenllc.com`). It uses the same `RESEND_API_KEY` and `MAIL_FROM` as the forms function to send email. Optional but recommended: `SAFE_BROWSING_KEY`, a free Google Safe Browsing API key ([Google Cloud](https://console.cloud.google.com), enable **Safe Browsing API**, Credentials, Create API key).
+3. **Then the database.** SQL Editor, paste the whole of `supabase/migrations/0007_safety.sql`, **Run**. (Function first: after this step, free sites go online only once the function has checked them, which takes a second.)
+4. **The Worker.** Cloudflare, the customer-sites Worker, **Edit code**, replace everything with `cloudflare/worker.js`, **Deploy**.
+
+To bring back a site you took down, or take one down without an email, run in the SQL Editor:
+`update sites set review = 'ok' where slug = 'joesbakery';` (or `review = 'suspended'`).
+To change which addresses or words are blocked, edit `lookalike_slug()` and `page_looks_unsafe()` in 0007 and run it again.
 
 ## Good to know
 

@@ -316,6 +316,7 @@ form.f label.check input{width:20px;height:20px;min-height:0;margin:0;accent-col
 .ax-pill{display:inline-flex;align-items:center;gap:6px;flex:none;font-size:.74rem;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--s3);color:var(--muted);white-space:nowrap}
 .ax-pill.live{color:var(--green);background:rgba(74,222,155,.12)}
 .ax-pill.live i{width:6px;height:6px;border-radius:50%;background:var(--green);animation:axPulse 1.8s ease-out infinite}
+.ax-pill.off{color:#FFB49E;background:rgba(255,122,89,.12)}
 @keyframes axPulse{0%{box-shadow:0 0 0 0 rgba(74,222,155,.6)}100%{box-shadow:0 0 0 7px rgba(74,222,155,0)}}
 
 /* setup checklist */

@@ -43,7 +43,7 @@ const Cloud = (() => {
     if (/sites_slug_check/i.test(m)) return "Addresses use 3 to 40 lowercase letters, numbers or dashes.";
     if (/sites_custom_domain_check/i.test(m)) return "That doesn't look like a domain. Use something like yourbusiness.com.";
     if (/rate limit|too many/i.test(m) || status === 429) return "Too many tries. Please wait a minute and try again.";
-    if (/reserved|limit of 20|paid plan|Free plan|one-time plan|in your account/i.test(m)) return m;
+    if (/reserved|limit of 20|paid plan|Free plan|one-time plan|in your account|a day\.|confirm your email/i.test(m)) return m;
     return m || "Something went wrong. Please try again.";
   }
   async function call(path, opt = {}, auth = true) {
@@ -122,6 +122,14 @@ const Cloud = (() => {
     async resendCode(email) { await call("/auth/v1/resend", { method: "POST", body: JSON.stringify({ type: "signup", email }) }, false); },
     async resetPassword(email) { await call("/auth/v1/recover?redirect_to=" + encodeURIComponent(here("account.html")), { method: "POST", body: JSON.stringify({ email }) }, false); },
     async setPassword(password) { await call("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password }) }); },
+    /* the safety check after publishing (backend/supabase/functions/safety): it switches a new free
+       site on, or keeps a page that looks like a scam offline for review. Returns ok, pending, held or suspended. */
+    async safetyCheck(site) {
+      try { const r = await call("/functions/v1/safety", { method: "POST", body: JSON.stringify({ action: "check", site }) }); return (r && r.review) || "ok"; }
+      catch (e) { return null; /* not set up yet, or no signal: the site keeps its current state */ }
+    },
+    /* "Report this site" (report.html); works signed out */
+    report: body => call("/functions/v1/safety", { method: "POST", headers: { Authorization: "Bearer " + C.key }, body: JSON.stringify(Object.assign({ action: "report" }, body)) }, false),
     /* delete the account for good: the server cancels any monthly plans, then removes the account,
        its sites and their messages (backend/supabase/functions/stripe, action deleteAccount) */
     async deleteAccount() {
@@ -136,7 +144,8 @@ const Cloud = (() => {
       const cols = "id,name,slug,custom_domain,plan,published_at,updated_at,created_at,tpl:design->>src";
       /* tier (Website or Pro) arrives with the integrations update; until the database has it, list without it */
       /* owned (bought outright, kept when a monthly plan ends) arrives with migration 0006 */
-      for (const extra of [",tier,owned,form:integrations->form->>on", ",tier,form:integrations->form->>on", ""]) {
+      /* review (the safety check: ok, pending, held, suspended) arrives with migration 0007 */
+      for (const extra of [",tier,owned,review,form:integrations->form->>on", ",tier,owned,form:integrations->form->>on", ",tier,form:integrations->form->>on", ""]) {
         try { return await call("/rest/v1/sites?select=" + cols + extra + "&order=updated_at.desc"); }
         catch (e) { if (e.status !== 400 || !extra) throw e; }
       }
