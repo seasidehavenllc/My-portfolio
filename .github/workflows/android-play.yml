@@ -1,0 +1,110 @@
+# After every merge to main that changes the app or the pages it packages, build the Android app
+# as a signed App Bundle and send it to Google Play's internal testing track.
+# Setup: app/GOOGLE-PLAY.md. Until the Play secrets are in, it still builds the bundle and keeps it
+# under the run's Artifacts, so you can upload it by hand the first time.
+name: Android app to Google Play
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*.html"
+      - "assets/**"
+      - "manifest.webmanifest"
+      - "app/**"
+      - ".github/workflows/android-play.yml"
+  # a pull request that changes the Android project only checks that it still builds (no upload)
+  pull_request:
+    paths:
+      - "app/android/**"
+      - "app/fastlane/**"
+      - ".github/workflows/android-play.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-play
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      PLAY_RELEASE_STATUS: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the signing key is set
+        run: |
+          missing=""
+          for s in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS; do
+            [ -z "${!s}" ] && missing="$missing $s"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Missing GitHub secrets:$missing. Building an unsigned bundle only. See app/GOOGLE-PLAY.md."
+            echo "SIGNED=" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=1" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Copy the website into the app
+        run: |
+          npm ci
+          node copy-web.mjs
+          npx cap sync android
+
+      - name: Use the same version as the iPhone app
+        run: |
+          v=$(grep -m1 -o 'MARKETING_VERSION = [0-9.]*' ios/App/App.xcodeproj/project.pbxproj | grep -o '[0-9.]*$')
+          # build numbers only ever go up: 100 + this workflow's run number
+          code=$((100 + GITHUB_RUN_NUMBER))
+          echo "ANDROID_VERSION_NAME=${v:-1.0}" >> "$GITHUB_ENV"
+          echo "ANDROID_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "Version ${v:-1.0}, build $code"
+
+      - name: Build the signed App Bundle
+        run: |
+          if [ -n "$SIGNED" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/upload.jks"
+          fi
+          cd android
+          chmod +x gradlew
+          ./gradlew bundleRelease --no-daemon
+
+      - name: Keep the bundle with this run
+        if: env.SIGNED == '1' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: seaside-studios-android-${{ env.ANDROID_VERSION_NAME }}-${{ env.ANDROID_VERSION_CODE }}
+          path: app/android/app/build/outputs/bundle/release/app-release.aab
+
+      - uses: ruby/setup-ruby@v1
+        if: env.SIGNED == '1' && env.PLAY_SERVICE_ACCOUNT_JSON != '' && github.event_name != 'pull_request'
+        with:
+          ruby-version: "3.3"
+
+      - name: Upload to Google Play (internal testing)
+        if: env.SIGNED == '1' && env.PLAY_SERVICE_ACCOUNT_JSON != '' && github.event_name != 'pull_request'
+        run: |
+          gem install fastlane --no-document
+          fastlane android internal
