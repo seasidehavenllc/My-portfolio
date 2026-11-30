@@ -19,7 +19,7 @@ const INTEGRATIONS = (() => {
   return [
     { k: "form", tier: "website", name: "Contact form inbox", color: "#2EC5E0",
       icon: I('<path d="M4 4h16v12H5.2L4 17.2z"/><path d="M8 9h8M8 12h5"/>'),
-      desc: "Turns the form on your Contact page into a real one. Messages land in your inbox here and in the app.",
+      desc: "Turns the form on your Contact page into a real one. Messages land in your inbox here and in the app, and we email you each time a new one arrives.",
       fields: [] },
     { k: "maps", tier: "website", name: "Google Maps", color: "#4ADE9B",
       icon: I('<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),

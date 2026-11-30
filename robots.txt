@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /account.html
+Disallow: /dashboard.html
+Disallow: /confirmed.html
+Disallow: /paid.html
+Disallow: /welcome.html
+
+Sitemap: https://studios.seasidehavenllc.com/sitemap.xml

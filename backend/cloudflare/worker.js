@@ -18,6 +18,11 @@
      HOME_URL       where to send people who open an address with no site (your main website)
      KEEP           optional: more subdomains you already use, e.g. "shop,portal", left untouched
      APPLE_TEAM_ID  your 10-character Apple Team ID, so the iPhone app can fill in saved passwords
+     APP_DOMAIN     optional: the domain whose app.<domain> answers the iPhone app's password file.
+                    Default BASE_DOMAIN. Set it to seasidehavenllc.com when customer sites move to their
+                    own domain, and keep the route app.seasidehavenllc.com/* on this Worker.
+     OLD_DOMAIN     optional: a domain customer sites used to live under. <name>.<OLD_DOMAIN> then
+                    forwards to <name>.<BASE_DOMAIN> for good, so old links keep working after a move.
 
    Route: *.<your domain>/*  (plus a proxied wildcard DNS record "*" for the domain) */
 
@@ -26,16 +31,29 @@ const page = (title, text, home) => `<!doctype html><html lang="en"><head><meta 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), host = url.hostname.toLowerCase();
-    /* addresses you already use on your domain (your main website, email) go to where they
-       always went. Add more in the KEEP variable, comma separated. */
+    /* subdomains left alone (your website, email); add more in the KEEP variable, comma separated */
     const keep = ["www", "mail", "webmail", "autodiscover", "autoconfig", "smtp", "imap", "pop", "ftp", "studios", ...String(env.KEEP || "").split(",")].map(s => s.trim().toLowerCase()).filter(Boolean);
-    if (host === env.BASE_DOMAIN || keep.some(k => host === `${k}.${env.BASE_DOMAIN}`)) return fetch(request);
+    const appDomain = String(env.APP_DOMAIN || env.BASE_DOMAIN).toLowerCase(), old = String(env.OLD_DOMAIN || "").toLowerCase();
+    const home = env.HOME_URL || `https://${env.BASE_DOMAIN}`;
     /* app.<domain> tells iPhones which app may use passwords saved for it (Password AutoFill) */
-    if (host === `app.${env.BASE_DOMAIN}`) {
+    if (host === `app.${appDomain}`) {
       if (url.pathname === "/.well-known/apple-app-site-association" && env.APPLE_TEAM_ID)
         return new Response(JSON.stringify({ webcredentials: { apps: [`${String(env.APPLE_TEAM_ID).trim()}.com.seasidehaven.sitebuilder`] } }),
           { headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" } });
-      return Response.redirect(env.HOME_URL || `https://${env.BASE_DOMAIN}`, 302);
+      return Response.redirect(home, 302);
+    }
+    /* addresses you already use on your domain (your main website, email) go to where they always went */
+    for (const d of [env.BASE_DOMAIN, old].filter(Boolean)) {
+      if (host === d || keep.some(k => host === `${k}.${d}`)) {
+        /* a domain only for customer sites has no website of its own: send its bare address home */
+        if (d === env.BASE_DOMAIN && env.HOME_URL && !new URL(env.HOME_URL).hostname.endsWith(d)) return Response.redirect(env.HOME_URL, 302);
+        return fetch(request);
+      }
+    }
+    /* customer sites moved to a new domain: old addresses forward to the same name there */
+    if (old && host.endsWith("." + old)) {
+      const sub = host.slice(0, -(old.length + 1));
+      if (/^[a-z0-9-]{3,40}$/.test(sub)) return Response.redirect(`https://${sub}.${env.BASE_DOMAIN}${url.pathname}${url.search}`, 301);
     }
     if (!/^[a-z0-9.-]{1,253}$/.test(host)) return new Response("Bad request", { status: 400 });
     /* joesbakery.example.com looks up the subdomain; any other host is a connected domain */

@@ -55,9 +55,25 @@ const CONFIG = {
 
   /* Form inbox. Paste a form endpoint (for example from Formspree) to receive the
      quote and onboarding forms automatically. Empty = opens the visitor's email app. */
-  formEndpoint: ""
+  formEndpoint: "",
+
+  /* Website statistics for this site (not customer sites). Paste the token from Cloudflare,
+     Analytics & Logs, Web Analytics, Add a site (studios.seasidehavenllc.com), "JS snippet": the value of
+     "token" in it. Cloudflare Web Analytics is free, uses no cookies and needs no cookie banner, which is
+     what the privacy policy promises. Empty = no statistics. Never runs inside the phone app. */
+  analytics: { cloudflare: "" }
 };
 /* =================================================================== */
+
+/* website statistics (see CONFIG.analytics): only on the public website, never in the app */
+(() => {
+  const t = CONFIG.analytics && CONFIG.analytics.cloudflare;
+  if (!t || !/^[a-f0-9]{32}$/i.test(t) || location.protocol !== "https:") return;
+  const s = document.createElement("script");
+  s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", JSON.stringify({ token: t }));
+  document.head.appendChild(s);
+})();
 
 /* The Free plan, for every page: Free.ok("harbor") says whether a design can be published free.
    Anything marked data-free="templates" or data-free="sites" is filled with the numbers above. */
