@@ -3,6 +3,8 @@
 //   - switches a site's plan on the moment the customer lands back on the site (POST {action:"confirm"})
 //   - opens Stripe's billing page so customers can change their card or cancel (POST {action:"portal"})
 //   - receives Stripe's payment and cancellation events (Stripe posts them here directly)
+//   - deletes a customer's account when they ask (POST {action:"deleteAccount"}): cancels their
+//     monthly plans, then removes the account, which removes their sites and messages with it
 //
 // The only setup is one secret (Supabase dashboard, Edge Functions, Secrets):
 //   STRIPE_SECRET_KEY   from Stripe, Developers, API keys (sk_live_... or sk_test_...)
@@ -95,8 +97,17 @@ async function applySession(s: Record<string, any>) {
   const change: Record<string, unknown> = { stripe_customer: s.customer ?? null };
   const { data: before } = await db.from("sites").select("plan, stripe_subscription").eq("id", site).maybeSingle();
   if (item.site === "monthly") { change.plan = "monthly"; change.tier = item.tier ?? "website"; change.stripe_subscription = s.subscription ?? null; }
-  else if (before && before.plan !== "monthly") change.plan = "owned"; // buying outright never switches off a running monthly plan
-  const { error } = await db.from("sites").update(change).eq("id", site);
+  else {
+    // buying outright never switches off a running monthly plan, and is remembered for good (owned)
+    change.owned = true;
+    if (before && before.plan !== "monthly") change.plan = "owned";
+  }
+  let { error } = await db.from("sites").update(change).eq("id", site);
+  // the database doesn't have the owned flag until 0006 has run: save the rest as before
+  if (error && "owned" in change && /owned/.test(error.message ?? "")) {
+    delete change.owned;
+    ({ error } = await db.from("sites").update(change).eq("id", site));
+  }
   if (error) throw error;
   // Switching between the Website and Pro plans is a new checkout, so the site's old subscription is
   // cancelled here, with the unused days credited to the customer's next invoice. This runs after the
@@ -108,6 +119,15 @@ async function applySession(s: Record<string, any>) {
   }
 }
 
+// Take the sites on a subscription off the monthly plan: owned sites (bought outright earlier) go
+// back to 'owned', the rest to 'free'. Before migration 0006 there is no owned flag, so all go to 'free'.
+async function endPlan(sub: string, extra: Record<string, unknown>) {
+  const owned = await db.from("sites").update({ ...extra, plan: "owned" }).eq("stripe_subscription", sub).eq("owned", true);
+  if (owned.error && !/owned/.test(owned.error.message ?? "")) return owned.error;
+  const { error } = await db.from("sites").update({ ...extra, plan: "free" }).eq("stripe_subscription", sub).neq("plan", "owned");
+  return error;
+}
+
 async function onEvent(body: string) {
   // Never trust the posted body: fetch the event back from Stripe by its id.
   const id = JSON.parse(body)?.id;
@@ -117,11 +137,13 @@ async function onEvent(body: string) {
   let error = null;
   if (event.type === "checkout.session.completed") await applySession(o);
   else if (event.type === "customer.subscription.deleted") {
-    ({ error } = await db.from("sites").update({ plan: "free", tier: "website", stripe_subscription: null }).eq("stripe_subscription", o.id));
+    // the plan ended: a site bought outright goes back to Owned (download kept), any other to Free
+    error = await endPlan(o.id, { tier: "website", stripe_subscription: null });
   } else if (event.type === "customer.subscription.updated") {
     // unpaid or paused subscriptions take the site offline; paying again brings it back
     const live = ["active", "trialing", "past_due"].includes(o.status);
-    ({ error } = await db.from("sites").update({ plan: live ? "monthly" : "free" }).eq("stripe_subscription", o.id));
+    if (live) ({ error } = await db.from("sites").update({ plan: "monthly" }).eq("stripe_subscription", o.id));
+    else error = await endPlan(o.id, {});
   }
   if (error) return fail("Database error", 500); // Stripe retries on a 500
   return json({ received: true });
@@ -197,11 +219,47 @@ async function portal(req: Request, b: Record<string, any>) {
   return json({ url: s.url });
 }
 
+// Delete the signed-in customer's account for good (the App Store requires this in the app).
+// Monthly plans are cancelled first so nobody is billed for a site that no longer exists; if one
+// can't be cancelled, nothing is deleted and the customer is told to try again. Removing the account
+// removes its sites and their contact form messages with it (on delete cascade in the database).
+async function deleteAccount(req: Request, b: Record<string, any>) {
+  const user = await caller(req);
+  if (!user) return fail("Please sign in again.", 401);
+  if (b.confirm !== "DELETE") return fail("Please confirm that you want to delete your account.");
+  const { data: rows, error } = await db.from("sites").select("stripe_subscription").eq("owner", user.id).not("stripe_subscription", "is", null);
+  if (error) return fail("Couldn't delete your account. Please try again.", 500);
+  const subs = [...new Set((rows ?? []).map((r: { stripe_subscription: string }) => r.stripe_subscription))];
+  if (subs.length && !KEY()) return fail("Your plans can't be cancelled right now, so your account wasn't deleted. Please try again later or contact us.", 503);
+  for (const sub of subs) {
+    try { await stripe("subscriptions/" + encodeURIComponent(sub), undefined, "DELETE"); }
+    catch (e) {
+      // already cancelled or gone: fine. Anything else: stop before deleting anything.
+      if (!/no such subscription|canceled|cancelled/i.test(e instanceof Error ? e.message : "")) {
+        console.error("cancel on delete", sub, e);
+        return fail("We couldn't cancel one of your plans, so your account wasn't deleted. Please try again or contact us.", 502);
+      }
+    }
+  }
+  const { error: del } = await db.auth.admin.deleteUser(user.id);
+  if (del) { console.error("delete user", del); return fail("Couldn't delete your account. Please try again.", 500); }
+  return json({ deleted: true });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return fail("Method not allowed", 405);
-  if (!KEY()) return fail("Card payments aren't switched on yet.", 503);
   const body = await req.text();
+  // deleting an account works even before card payments are switched on
+  if (!req.headers.get("stripe-signature")) {
+    let b: Record<string, any> = {};
+    try { b = JSON.parse(body || "{}"); } catch (_) { /* handled below */ }
+    if (b.action === "deleteAccount") {
+      try { return await deleteAccount(req, b); }
+      catch (e) { console.error(e); return fail("Couldn't delete your account. Please try again.", 500); }
+    }
+  }
+  if (!KEY()) return fail("Card payments aren't switched on yet.", 503);
   try {
     if (req.headers.get("stripe-signature")) return await onEvent(body);
     const b = JSON.parse(body || "{}");

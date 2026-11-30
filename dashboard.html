@@ -91,6 +91,25 @@
     <button type="button" class="install" id="dInstall"><span class="ax-ic c1"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-dl"/></svg></span>Add the app to your home screen<svg class="xi ax-chev" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-right"/></svg></button>
   </div>
   <button type="button" id="dOut" class="ax-out">Sign out</button>
+  <p class="me-legal"><a href="privacy.html">Privacy policy</a> · <a href="terms.html">Terms of service</a></p>
+  <button type="button" id="dDelAcct" class="linkish me-del">Delete account</button>
+</dialog>
+
+<!-- delete account -->
+<dialog class="dlg" id="dDelDlg" aria-labelledby="dDelT">
+  <h2 id="dDelT">Delete your account?</h2>
+  <p>This deletes your account for good. It can't be undone.</p>
+  <ul class="del-list">
+    <li>Every site in your account goes offline and is deleted, with its designs and contact form messages.</li>
+    <li>Any monthly plan is cancelled straight away, so you won't be charged again.</li>
+    <li>Sites you bought outright can't be downloaded afterwards. Download them first if you want to keep them.</li>
+  </ul>
+  <form class="f" id="dDelForm" novalidate>
+    <div class="msg" id="dDelMsg" role="status" hidden></div>
+    <label>Type DELETE to confirm<input name="confirm" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+    <button class="btn btn-danger" type="submit" id="dDelGo">Delete my account</button>
+  </form>
+  <button class="linkish dlg-x" type="button" data-close>Keep my account</button>
 </dialog>
 
 <!-- choose a plan -->

@@ -122,14 +122,24 @@ const Cloud = (() => {
     async resendCode(email) { await call("/auth/v1/resend", { method: "POST", body: JSON.stringify({ type: "signup", email }) }, false); },
     async resetPassword(email) { await call("/auth/v1/recover?redirect_to=" + encodeURIComponent(here("account.html")), { method: "POST", body: JSON.stringify({ email }) }, false); },
     async setPassword(password) { await call("/auth/v1/user", { method: "PUT", body: JSON.stringify({ password }) }); },
+    /* delete the account for good: the server cancels any monthly plans, then removes the account,
+       its sites and their messages (backend/supabase/functions/stripe, action deleteAccount) */
+    async deleteAccount() {
+      await call("/functions/v1/stripe", { method: "POST", body: JSON.stringify({ action: "deleteAccount", confirm: "DELETE" }) });
+      keep(null);
+      try { localStorage.removeItem("shs-last-email"); } catch (e) { /* private mode */ }
+    },
     async setEmail(email) { await call("/auth/v1/user?redirect_to=" + encodeURIComponent(here("dashboard.html")), { method: "PUT", body: JSON.stringify({ email }) }); },
 
     /* sites (the database only ever shows people their own) */
     async listSites() {
       const cols = "id,name,slug,custom_domain,plan,published_at,updated_at,created_at,tpl:design->>src";
       /* tier (Website or Pro) arrives with the integrations update; until the database has it, list without it */
-      try { return await call("/rest/v1/sites?select=" + cols + ",tier,form:integrations->form->>on&order=updated_at.desc"); }
-      catch (e) { if (e.status !== 400) throw e; return call("/rest/v1/sites?select=" + cols + "&order=updated_at.desc"); }
+      /* owned (bought outright, kept when a monthly plan ends) arrives with migration 0006 */
+      for (const extra of [",tier,owned,form:integrations->form->>on", ",tier,form:integrations->form->>on", ""]) {
+        try { return await call("/rest/v1/sites?select=" + cols + extra + "&order=updated_at.desc"); }
+        catch (e) { if (e.status !== 400 || !extra) throw e; }
+      }
     },
     /* every column but the published page (html): that only comes from downloadSite, for sites bought outright */
     async getSite(id) {

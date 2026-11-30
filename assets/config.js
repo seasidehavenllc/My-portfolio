@@ -10,13 +10,14 @@ const CONFIG = {
      quote form. Set to false to turn checkout off. */
   cardCheckout: true,
 
-  /* The Seaside Studios iPhone app's App Store link, e.g. "https://apps.apple.com/us/app/seaside-studios/id1234567890".
-     Every "Download on the App Store" button on the site uses it. Leave it empty and those
-     buttons open the App Store search for the app instead. */
-  appStore: "https://apps.apple.com/us/app/seaside-studios/id0000000000",   // placeholder: swap in the real link once the app is listed
+  /* The Seaside Studios iPhone app's App Store link, e.g. "https://apps.apple.com/us/app/seaside-studios/id1234567890"
+     (App Store Connect, your app, App Information, "View on App Store"). Every App Store button on the
+     site uses it. Until a real link is here, those buttons say "Coming soon to the App Store" and open
+     the app page instead of a dead App Store link. */
+  appStore: "",
 
   /* Your website's address. The phone app sends people here after they pay. */
-  siteUrl: "https://seasidehavenllc.github.io/My-portfolio/",
+  siteUrl: "https://studios.seasidehavenllc.com/",
 
   /* Site editor prices. Designing is always free; these are what a visitor pays to keep the site.
      Change a number and it changes everywhere on the site. Change the same price in
@@ -54,9 +55,25 @@ const CONFIG = {
 
   /* Form inbox. Paste a form endpoint (for example from Formspree) to receive the
      quote and onboarding forms automatically. Empty = opens the visitor's email app. */
-  formEndpoint: ""
+  formEndpoint: "",
+
+  /* Website statistics for this site (not customer sites). Paste the token from Cloudflare,
+     Analytics & Logs, Web Analytics, Add a site (studios.seasidehavenllc.com), "JS snippet": the value of
+     "token" in it. Cloudflare Web Analytics is free, uses no cookies and needs no cookie banner, which is
+     what the privacy policy promises. Empty = no statistics. Never runs inside the phone app. */
+  analytics: { cloudflare: "" }
 };
 /* =================================================================== */
+
+/* website statistics (see CONFIG.analytics): only on the public website, never in the app */
+(() => {
+  const t = CONFIG.analytics && CONFIG.analytics.cloudflare;
+  if (!t || !/^[a-f0-9]{32}$/i.test(t) || location.protocol !== "https:") return;
+  const s = document.createElement("script");
+  s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
+  s.setAttribute("data-cf-beacon", JSON.stringify({ token: t }));
+  document.head.appendChild(s);
+})();
 
 /* The Free plan, for every page: Free.ok("harbor") says whether a design can be published free.
    Anything marked data-free="templates" or data-free="sites" is filled with the numbers above. */
