@@ -137,6 +137,12 @@ const Cloud = (() => {
       keep(null);
       try { localStorage.removeItem("shs-last-email"); } catch (e) { /* private mode */ }
     },
+    /* custom quotes (backend/supabase/functions/quotes): "Get a quote" requests and the client's quote
+       page work signed out; building quotes (quotes.html) needs the studio's own account */
+    async quotes(action, body = {}) {
+      const t = session ? await token() : null;
+      return call("/functions/v1/quotes", { method: "POST", headers: { Authorization: "Bearer " + (t || C.key) }, body: JSON.stringify(Object.assign({ action }, body)) }, false);
+    },
     async setEmail(email) { await call("/auth/v1/user?redirect_to=" + encodeURIComponent(here("dashboard.html")), { method: "PUT", body: JSON.stringify({ email }) }); },
 
     /* sites (the database only ever shows people their own) */

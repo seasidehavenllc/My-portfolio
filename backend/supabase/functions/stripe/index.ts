@@ -5,6 +5,9 @@
 //   - receives Stripe's payment and cancellation events (Stripe posts them here directly)
 //   - deletes a customer's account when they ask (POST {action:"deleteAccount"}): cancels their
 //     monthly plans, then removes the account, which removes their sites and messages with it
+//   - takes the deposit and the final balance on custom quotes (POST {action:"quotePay", token}).
+//     The amount always comes from the quote in the database (see the quotes function), and a
+//     monthly care plan the client picked starts with their last payment.
 //
 // The only setup is one secret (Supabase dashboard, Edge Functions, Secrets):
 //   STRIPE_SECRET_KEY   from Stripe, Developers, API keys (sk_live_... or sk_test_...)
@@ -88,8 +91,89 @@ function backTo(u: unknown) {
   return null;
 }
 
+// ---------- custom quotes (quote.html) ----------
+const money = (c: number) => "$" + (c / 100).toLocaleString("en-US", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const escHtml = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+async function tellAdmin(subject: string, html: string) {
+  const key = Deno.env.get("RESEND_API_KEY"), from = Deno.env.get("MAIL_FROM"), to = (Deno.env.get("ADMIN_EMAIL") ?? "").split(",")[0].trim();
+  if (!key || !from || !to) return;
+  await fetch("https://api.resend.com/emails", {
+    method: "POST", signal: AbortSignal.timeout(6000),
+    headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to: [to], subject, html: `<div style="font:15px/1.55 -apple-system,Segoe UI,sans-serif;color:#111;max-width:600px">${html}</div>` }),
+  }).catch(e => console.error("resend", e));
+}
+
+// Open card checkout for the next payment on a quote: the deposit once it's accepted, the balance once
+// you've asked for it. The client needs no account; the quote's secret token is their key.
+async function quotePay(b: Record<string, any>) {
+  const token = String(b.token ?? "");
+  if (!/^[A-Za-z0-9_-]{32,80}$/.test(token)) return fail("Missing quote");
+  const { data: q } = await db.from("quotes").select("*").eq("token", token).maybeSingle();
+  if (!q) return fail("This quote isn't available.", 404);
+  const back = backTo(b.back);
+  if (!back) return fail("Missing return address");
+  let part: "deposit" | "balance", cents: number, label: string;
+  if (q.status === "accepted") {
+    part = "deposit"; cents = q.deposit_cents;
+    label = q.deposit_pct >= 100 ? `${q.title} (quote #${q.number})` : `${q.title}: ${q.deposit_pct}% deposit (quote #${q.number})`;
+  } else if (q.status === "balance_due") {
+    part = "balance"; cents = q.total_cents - q.deposit_cents;
+    label = `${q.title}: final balance (quote #${q.number})`;
+  } else if (q.status === "deposit_paid") return fail("Thanks, your deposit is paid. We'll send the balance when your site is ready.", 409);
+  else if (q.status === "paid") return fail("This quote is paid in full. Thank you!", 409);
+  else return fail("Please accept the quote first.", 409);
+  if (cents < 50) return fail("There's nothing to pay on this quote.", 409);
+  // a monthly care plan they picked starts with their last payment
+  const last = part === "balance" || q.deposit_pct >= 100;
+  const care = last && q.care_chosen && q.care?.cents >= 100 ? q.care : null;
+  const line_items: Record<string, unknown>[] = [{ quantity: 1, price_data: { currency: "usd", unit_amount: cents, product_data: { name: label.slice(0, 250) } } }];
+  if (care) line_items.push({ quantity: 1, price_data: { currency: "usd", unit_amount: care.cents, recurring: { interval: "month" }, product_data: { name: String(care.name).slice(0, 250), description: care.desc ? String(care.desc).slice(0, 500) : undefined } } });
+  try { await ensureWebhook(); } catch (e) { console.error("webhook setup", e); /* the instant confirm still works */ }
+  const s = await stripe("checkout/sessions", {
+    mode: care ? "subscription" : "payment",
+    line_items,
+    success_url: `${back}quote.html?q=${token}&paid={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${back}quote.html?q=${token}`,
+    client_reference_id: q.id,
+    customer: q.stripe_customer ?? undefined,
+    customer_email: q.stripe_customer ? undefined : (q.client_email ?? undefined),
+    customer_creation: !q.stripe_customer && !care ? "always" : undefined,
+    metadata: { quote: q.id, part },
+    subscription_data: care ? { metadata: { quote: q.id } } : undefined,
+    payment_intent_data: care ? undefined : { description: label.slice(0, 250), metadata: { quote: q.id, part } },
+    billing_address_collection: "auto",
+  });
+  return json({ url: s.url });
+}
+
+// A finished quote checkout: record the payment. Runs from both the webhook and the instant confirm,
+// and only moves a quote forward once, so the admin email goes out once.
+async function applyQuote(s: Record<string, any>) {
+  const id = String(s.metadata?.quote ?? ""), part = s.metadata?.part;
+  if (!UUID.test(id) || s.status !== "complete" || s.payment_status === "unpaid") return;
+  const { data: q } = await db.from("quotes").select("number, title, client_name, client_biz, deposit_pct, total_cents, deposit_cents, care, care_chosen").eq("id", id).maybeSingle();
+  if (!q) return;
+  const now = new Date().toISOString(), full = part === "balance" || q.deposit_pct >= 100;
+  const change: Record<string, unknown> = { status: full ? "paid" : "deposit_paid", stripe_customer: s.customer ?? null };
+  if (s.subscription) change.care_subscription = s.subscription;
+  if (part === "deposit") { change.deposit_paid_at = now; change.deposit_session = s.id; }
+  else { change.balance_session = s.id; }
+  if (full) change.paid_at = now;
+  const from = part === "deposit" ? ["accepted", "sent", "viewed"] : ["deposit_paid", "balance_due"];
+  const { data: moved, error } = await db.from("quotes").update(change).eq("id", id).in("status", from).select("id");
+  if (error) throw error;
+  if (!moved?.length) return; // already recorded
+  const paid = part === "deposit" ? q.deposit_cents : q.total_cents - q.deposit_cents;
+  await tellAdmin(`Paid ${money(paid)}: quote #${q.number}, ${q.client_biz || q.client_name}`,
+    `<h2 style="margin:0 0 6px">${part === "deposit" && !full ? "Deposit paid" : "Paid in full"}</h2><p>${escHtml(q.client_name)} paid <b>${money(paid)}</b> on quote #${q.number}, <b>${escHtml(q.title)}</b>.</p>` +
+    (!full ? `<p>The balance of ${money(q.total_cents - q.deposit_cents)} is due at launch. Send it from quotes.html when the site is ready.</p>` : "") +
+    (s.subscription && q.care ? `<p>Their ${escHtml(q.care.name)} (${money(q.care.cents)} a month) has started.</p>` : ""));
+}
+
 // A finished checkout: switch the site on. Used by both the webhook and the instant confirm.
 async function applySession(s: Record<string, any>) {
+  if (s.metadata?.quote) return await applyQuote(s);
   const site = String(s.client_reference_id ?? s.metadata?.site ?? "");
   if (!UUID.test(site) || s.payment_status === "unpaid" || s.status !== "complete") return;
   const item = PRICES[String(s.metadata?.item ?? "")];
@@ -267,6 +351,7 @@ Deno.serve(async (req: Request) => {
     if (b.action === "checkout") return await checkout(req, b);
     if (b.action === "confirm") return await confirm(b);
     if (b.action === "portal") return await portal(req, b);
+    if (b.action === "quotePay") return await quotePay(b);
     return fail("Unknown action");
   } catch (e) {
     console.error(e);

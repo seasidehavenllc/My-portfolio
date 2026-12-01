@@ -10,6 +10,8 @@ This folder holds the parts of the site that run on servers. The website itself 
 | `supabase/migrations/0005_download_owned_only.sql` | Supabase (run once, **after** the website update that goes with it is live) | Downloading a site is only for sites bought outright (Owned). Customers can no longer read the published page from the database directly; the download comes from `site_download()`, which checks the plan on the server. |
 | `supabase/migrations/0006_keep_owned_and_new_address.sql` | Supabase (run once, see "Update of December 2026") | A site bought outright stays downloadable when a later monthly plan ends, and the free badge links to the real website address. |
 | `supabase/migrations/0007_safety.sql` | Supabase (run once, see "Safety") | Keeps scam pages off customer sites: blocks look-alike addresses, holds pages that ask for passwords or payment details, limits brand-new accounts, and only serves sites that passed review. |
+| `supabase/migrations/0008_quotes.sql` | Supabase (run once, see "Custom quotes") | Quote requests from "Get a quote" and the priced quotes you send to studio clients. Private: only the functions can read them. |
+| `supabase/functions/quotes` | Supabase Edge Function (deploy once) | Receives "Get a quote" requests from the website and the app and emails you, lets your own account build and send quotes, and runs the client's quote page (view, accept, decline). |
 | `supabase/functions/safety` | Supabase Edge Function (deploy once) | Checks each newly published page's links with Google Safe Browsing and switches new free sites on, receives "Report this site", and emails you Approve / Take down buttons. |
 | `supabase/functions/forms` | Supabase Edge Function (deploy once) | Receives contact form messages from customer sites, keeps out spam, saves them to the customer's inbox, emails the site owner about each new one, and on Pro passes them on to the customer's Zapier or webhook. |
 | `supabase/functions/stripe` | Supabase Edge Function (already deployed) | All card payments. Opens Stripe's card checkout for every package and plan, switches a site's plan on after payment, opens Stripe's billing page, handles cancellations, and deletes a customer's account when they ask (cancelling their plans first). Prices are set in this file. |
@@ -157,6 +159,22 @@ Setup, in this order:
 To bring back a site you took down, or take one down without an email, run in the SQL Editor:
 `update sites set review = 'ok' where slug = 'joesbakery';` (or `review = 'suspended'`).
 To change which addresses or words are blocked, edit `lookalike_slug()` and `page_looks_unsafe()` in 0007 and run it again.
+
+### 11. Custom quotes (one time, about 5 minutes)
+What it does:
+- **Anyone can ask for a quote.** "Get a free quote" on the website, and **Get a quote for a custom website** in the app's account menu, now send the request straight to you instead of opening the visitor's email app. Each one lands in **Studio quotes** and, once Resend is set up, in your email with a **Make a quote** button.
+- **Only you build quotes.** `quotes.html` (in the app: account menu, **Studio quotes**; it only shows for your account) lists requests and quotes. Build a quote from the price list (packages, add-ons, rush, discounts) or custom lines, pick the deposit (50% by default), an optional monthly care plan and an expiry date, then **Save and send**.
+- **The client needs no account.** They get a private link (`quote.html?q=...`): a clean, printable quote with your logo. They type their name to accept, can tick the optional care plan, and pay the deposit by card on Stripe. You see Sent, Viewed, Accepted and Deposit paid on each quote.
+- **At launch,** press **Ask for balance** on the quote. The client pays the rest from the same link, and a care plan they picked starts as a monthly subscription with that payment. Paid by cash or check? **Mark deposit paid** / **Mark balance paid**.
+- Until Resend is set up, nothing is emailed: copy, share, email or text the link from the **Send quote** sheet yourself.
+
+Setup, in this order:
+1. **Database.** SQL Editor, paste the whole of `supabase/migrations/0008_quotes.sql`, **Run**.
+2. **New function.** Edge Functions, **Deploy a new function**, name it `quotes`, paste in `supabase/functions/quotes/index.ts`, turn **Verify JWT** off, Deploy. It uses the secrets you already have (`ADMIN_EMAIL`, `SAFETY_SECRET`, and `RESEND_API_KEY` / `MAIL_FROM` once Resend is set up).
+3. **Your sign-in.** Quotes open for the account whose email is `ADMIN_EMAIL`. If you sign in to the app with a different email, add a secret `ADMIN_ACCOUNTS` with that email (several are fine, separated by commas).
+4. **Redeploy `stripe`** with the new file, so it can take quote deposits and balances (Verify JWT off, as before).
+
+Prices in the quote builder's price list are in `assets/quotes.js` (`CATALOG` and `CARE`); keep them in step with `pricing.html`. Amounts are always worked out on the server from the quote's lines, so a client can't change what they pay.
 
 ## Good to know
 

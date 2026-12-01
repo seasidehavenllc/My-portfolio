@@ -530,3 +530,4 @@ body:not(.app2) .app-top{position:sticky;z-index:40}
 @media(max-width:700px){
   dialog.dlg,dialog.dlg.wide,dialog.dlg.wide:has(.plans.three),dialog.dlg.int-dlg,dialog.dlg.sheet{width:100%;max-width:100%;left:0;right:0}
 }
+.me-list>[hidden]{display:none!important}

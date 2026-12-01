@@ -49,6 +49,8 @@ const Pay = (() => {
       }
     },
     confirm: session => call({ action: "confirm", session }),
+    /* custom quotes: the deposit or the balance on quote.html, worked out by the server from the quote */
+    async quote(token) { const d = await call({ action: "quotePay", token }); open(d.url); },
     async portal() { const d = await call({ action: "portal" }); open(d.url); },
     /* the phone app: run fn when the Stripe page is closed, so plans refresh */
     onClose(cb) {
