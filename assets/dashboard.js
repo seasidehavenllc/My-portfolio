@@ -121,10 +121,10 @@
     $("#vInbox").innerHTML = `<h1 class="ax-h1 axr">Inbox</h1>` + none("No messages yet", "Once you have a site, messages from its contact form land here.");
     $("#vDesign").innerHTML = `<h1 class="ax-h1 axr">Design</h1>` + none("Nothing to design yet", "Pick a design to start. Designing is always free.");
     $("#vManage").innerHTML = `<h1 class="ax-h1 axr">Manage</h1>` + none("No sites yet", "Your plan, address, domain and settings show up here once you have a site.");
-    if (typeof tpRender === "function") document.querySelectorAll(".fan-c").forEach(el => {
+    /* ready-made pictures, not live designs: they show at once and never come up blank */
+    if (typeof tpThumb === "function") document.querySelectorAll(".fan-c").forEach(el => {
       const t = tplGet(el.dataset.tid); if (!t) return;
-      el.innerHTML = `<div class="scale" style="width:390px">${tpRender(t)}</div>`;
-      el.firstElementChild.style.transform = `scale(${el.clientWidth / 390})`;
+      el.innerHTML = tpThumb(t, true); tpThumbFallback(el, t);
     });
   }
 

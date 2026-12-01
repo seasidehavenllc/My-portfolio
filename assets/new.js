@@ -8,11 +8,10 @@
 
   cats.innerHTML = groups.map((c, i) => `<button type="button" role="tab" aria-selected="${i === 0}" data-cat="${c}">${c === "All" ? `All designs <small>${TEMPLATES.length}</small>` : c === "Free" ? `Free <small>${Free.templates.length}</small>` : c}</button>`).join("");
 
-  /* thumbnails: the real template, drawn at phone width and scaled to the card */
-  const W = 390;
-  const fit = el => { const s = el.clientWidth / W; if (s) el.firstElementChild.style.transform = `scale(${s})`; };
-  const draw = el => { const t = tplGet(el.dataset.tid); if (!t) return; el.innerHTML = `<div class="scale" style="width:${W}px">${tpRender(t)}</div>`; fit(el); };
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); draw(e.target); } }), { root: list, rootMargin: "400px 0px" }) : null;
+  /* thumbnails: a ready-made picture of each design (assets/thumbs). The first row loads
+     straight away; the rest load as they come near, and each card shows the design's own
+     colour until its picture is in. A missing picture falls back to drawing the design live. */
+  const draw = (el, eager) => { const t = tplGet(el.dataset.tid); if (!t) return; el.innerHTML = tpThumb(t, eager); tpThumbFallback(el, t); };
 
   function render() {
     /* the free starter designs come first; the rest carry a "Paid" tag (free to try, paid to publish) */
@@ -20,7 +19,7 @@
     list.innerHTML = found.map(t => `<button class="nw-card" type="button" data-id="${t.id}" aria-pressed="${picked === t.id}">
       <div class="nw-shotw"><div class="nw-shot" data-tid="${t.id}"></div></div>
       <div class="nw-meta"><div class="nw-name"><b>${t.name}</b>${Free.ok(t.id) ? `<span class="nw-tag free">Free</span>` : `<span class="nw-tag"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Paid</span>`}</div><span>${t.industry}</span></div></button>`).join("");
-    list.querySelectorAll(".nw-shot").forEach(el => io ? io.observe(el) : draw(el));
+    list.querySelectorAll(".nw-shot").forEach((el, i) => draw(el, i < 6));
     list.scrollTop = 0;
   }
 
@@ -44,6 +43,6 @@
     bar.hidden = false; document.body.classList.add("picking");
   });
 
-  addEventListener("resize", () => list.querySelectorAll(".nw-shot").forEach(el => el.firstElementChild && fit(el)));
+  addEventListener("resize", () => list.querySelectorAll(".nw-shot .scale").forEach(sc => { const b = sc.parentElement; if (b.clientWidth) sc.style.transform = `scale(${b.clientWidth / 390})`; }));
   render();
 })();
