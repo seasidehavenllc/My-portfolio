@@ -1339,6 +1339,27 @@ function tpArt(t, i = 0, colors) {
 
 function tpPal(t, p) { return typeof p === "object" && p ? p : t.pal[p == null ? (t.p0 || 0) : p] || t.pal[0]; }
 
+/* ---------- ready-made pictures of each design ----------
+   A small WebP of the top of every design's phone layout (assets/thumbs, made by
+   tools/make-thumbs.mjs). Lists show these instead of building each design live,
+   which on iPhone left the cards blank until it caught up. The card is painted in the
+   design's own background colour first, and tpThumbFallback() draws the design live
+   if a picture is missing. */
+function tpThumb(t, eager = false) {
+  const P = tpPal(t);
+  return `<img class="tp-thumb" src="assets/thumbs/${encodeURIComponent(t.id)}.webp" alt="" width="390" height="520" decoding="async"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} style="background:${P.bg}">`;
+}
+/* box: an element holding a tpThumb(); if its picture fails, draw the design live at phone width */
+function tpThumbFallback(box, t) {
+  const img = box.querySelector(".tp-thumb"); if (!img) return;
+  const live = () => {
+    box.innerHTML = `<div class="scale" style="width:390px;position:absolute;top:0;left:0;transform-origin:0 0;pointer-events:none">${tpRender(t)}</div>`;
+    const fit = () => { if (box.clientWidth) box.firstElementChild.style.transform = `scale(${box.clientWidth / 390})`; };
+    fit(); requestAnimationFrame(fit);
+  };
+  img.addEventListener("error", live, { once: true });
+}
+
 /* ---------- safe text output ---------- */
 const tpEsc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /* headlines may carry <em> and <br>, nothing else */
