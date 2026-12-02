@@ -4,5 +4,7 @@ Disallow: /dashboard.html
 Disallow: /confirmed.html
 Disallow: /paid.html
 Disallow: /welcome.html
+Disallow: /quote
+Disallow: /quotes
 
 Sitemap: https://studios.seasidehavenllc.com/sitemap.xml

@@ -1,0 +1,85 @@
+/* =====================================================================
+   SEASIDE HAVEN STUDIOS — quotes for studio clients (quotes.html)
+   Builds on styles.css and the app shell in dash.css.
+   ===================================================================== */
+.qa-title{font-size:1.15rem;color:var(--ink);letter-spacing:-.01em}
+.ax-top .ax-ib{text-decoration:none}
+.ax-top .ax-ib .xi{width:20px;height:20px}
+.ax-seg button span{margin-left:4px;font-weight:700;color:var(--sea)}
+.ax-seg button[aria-selected="true"] span{color:#0B7A8E}
+#qList{display:grid;gap:12px}
+.qa-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qa-stats .ax-card{padding:14px 14px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.qa-stats small{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qa-stats b{font-size:1.25rem;font-weight:700;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.qa-stats span{font-size:.74rem;color:var(--mu2)}
+@media(max-width:420px){.qa-stats b{font-size:1.05rem}.qa-stats .ax-card{padding:12px 10px}}
+
+.qa-req,.qa-q{padding:16px;display:grid;gap:6px}
+.qa-req.new{box-shadow:inset 0 0 0 1px rgba(46,197,224,.35)}
+.qa-req.closed{opacity:.62}
+.qa-rtop{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qa-rtop b{color:var(--ink);font-weight:600;font-size:1rem}
+.qa-req.new .qa-rtop b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sea);margin-left:8px;vertical-align:2px}
+.qa-rtop time{color:var(--mu2);font-size:.78rem;white-space:nowrap}
+.qa-bits{color:var(--muted);font-size:.84rem}
+.qa-req p{color:var(--ink);font-size:.94rem;line-height:1.5;white-space:pre-wrap;word-break:break-word;margin:2px 0}
+.qa-req details{font-size:.84rem;color:var(--muted)}
+.qa-req summary{cursor:pointer;color:var(--aqua)}
+.qa-req pre{white-space:pre-wrap;font:12.5px/1.5 ui-monospace,monospace;margin-top:6px}
+.qa-contact{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem}
+.qa-contact a{display:inline-flex;align-items:center;gap:6px;color:var(--muted);text-decoration:none;word-break:break-all}
+.qa-contact a:hover{color:var(--ink)}
+.qa-contact .xi{width:15px;height:15px}
+.qa-made{color:var(--sea);font-size:.8rem}
+.qa-req .ax-mact,.qa-q .ax-mact{margin-top:8px}
+.qa-no{color:var(--muted);font-size:.84rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qa-qt{color:var(--ink);font-size:1.05rem;font-weight:600}
+.qa-amt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.qa-amt b{font-size:1.35rem;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.qa-amt span{font-size:.84rem;color:var(--muted)}
+.qa-trail{color:var(--mu2);font-size:.78rem}
+.qa-why{font-size:.88rem;color:var(--muted);font-style:italic}
+.ax-pill.sea{color:var(--aqua);background:rgba(46,197,224,.12)}
+.ax-pill.sun{color:var(--sun);background:rgba(255,197,110,.12)}
+
+/* builder */
+.app2 .qa-ed{width:min(640px,100%)}
+.qa-ed form.f{display:grid;gap:12px;margin-top:4px}
+.qa-ed .ax-lbl{margin:14px 4px -4px}
+.qa-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.qa-two{grid-template-columns:1fr}}
+.qa-items{display:grid;gap:8px}
+.qa-item{display:grid;gap:6px;padding:10px;border-radius:16px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--l1)}
+.qa-irow{display:grid;grid-template-columns:1fr 108px 64px 40px;gap:6px;align-items:center}
+form.f .qa-item input,form.f .qa-item textarea{min-height:44px;padding:10px 12px;font-size:.95rem}
+form.f .qa-item textarea{min-height:0;font-size:.86rem;resize:vertical}
+.qa-price,.qa-qty{position:relative;display:block}
+.qa-price span,.qa-qty span{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:.9rem;pointer-events:none}
+form.f .qa-price input,form.f .qa-qty input{padding-left:24px;text-align:right}
+.qa-item .ax-ib{width:36px;height:36px;background:transparent;color:var(--muted)}
+.qa-item .ax-ib .xi{width:16px;height:16px}
+@media(max-width:520px){.qa-irow{grid-template-columns:1fr 92px 40px}.qa-irow>input{grid-column:1/-1}.qa-irow .qa-price{grid-column:1/2}.qa-irow .qa-qty{grid-column:2/3}}
+.qa-noitems{padding:18px;text-align:center;color:var(--muted);font-size:.9rem;border-radius:16px;border:1.5px dashed var(--l2)}
+.qa-add{display:flex;gap:8px;align-items:center}
+.qa-pick{flex:1}
+.qa-pick .sr,.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+form.f .qa-pick select{min-height:44px;color:var(--aqua);font-weight:600}
+.qa-add .ax-btn{height:44px}
+.qa-sum{display:grid;gap:6px;padding:14px 16px;border-radius:16px;background:rgba(46,197,224,.07);box-shadow:inset 0 0 0 1px rgba(46,197,224,.25)}
+.qa-sum div{display:flex;justify-content:space-between;gap:10px;font-size:.92rem}
+.qa-sum div:first-child{font-size:1.1rem}
+.qa-sum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.qa-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;bottom:-24px;padding:10px 0 4px;background:linear-gradient(transparent,#0A1016 30%)}
+.qa-btns .ax-btn{width:100%}
+
+/* send sheet */
+.qa-link{display:flex;gap:8px;margin-top:14px}
+.qa-link input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--l1);color:var(--ink);font:inherit;font-size:.86rem}
+.qa-link .ax-btn{height:44px}
+.qa-shr{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.qa-shr a,.qa-shr button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border:0;border-radius:18px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--l1);color:var(--muted);font:inherit;font-size:.8rem;text-decoration:none;cursor:pointer}
+.qa-shr a:hover,.qa-shr button:hover{color:var(--ink)}
+.qa-shr span{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--aqua);background:rgba(46,197,224,.1)}
+.qa-shr [hidden]{display:none}
+#qNew:not([hidden]){display:inline-flex;border:0;font:inherit;font-size:.9rem;font-weight:600;cursor:pointer}

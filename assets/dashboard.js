@@ -29,6 +29,8 @@
   $("#dInit").textContent = $("#dInit2").textContent = initials;
   const openMe = () => { $("#dPlanSum").textContent = sites.some(isPro) ? "Pro plan · $" + pro + "/month" : sites.some(s => s.plan === "monthly") ? "Website plan · $" + monthly + "/month" : sites.some(s => s.plan === "owned") ? "Owned site" : "Free plan"; $("#dMe").showModal(); };
   $("#dMeBtn").addEventListener("click", openMe);
+  /* the studio's own account also gets Quotes (quotes.html); the server decides who that is */
+  Cloud.quotes("whoami").then(d => { if (d && d.admin) $("#dQuotes").hidden = false; }).catch(() => { /* not set up yet */ });
   $("#dBill").addEventListener("click", async () => {
     if (!sites.some(s => s.plan !== "free")) { $("#dMe").close(); const s = sites[0]; if (s) { cur = s; openPlans(s); } else location.href = "pricing.html"; return; }
     if (Cloud.portal) { open(Cloud.portal, "_blank", "noopener"); return; }

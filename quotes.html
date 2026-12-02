@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Quotes · Seaside Haven Studios</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05080C">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/quotes.css">
+<script src="assets/clean.js"></script>
+</head>
+<body class="app2">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="x-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="x-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="x-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="x-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7"/></symbol>
+  <symbol id="x-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="x-text" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="x-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="x-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></symbol>
+  <symbol id="x-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="x-quote" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></symbol>
+</svg>
+
+<header class="ax-top">
+  <a class="ax-ib" href="dashboard.html" aria-label="Back to my sites"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-back"/></svg></a>
+  <b class="qa-title">Quotes</b>
+  <span class="ax-sp"></span>
+  <button class="ax-new" type="button" id="qNew"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-plus"/></svg>New quote</button>
+</header>
+
+<main class="ax-main" id="main">
+  <div class="msg" id="qMsg" role="status" hidden></div>
+  <section class="ax-view on" aria-label="Quotes">
+    <div class="qa-stats" id="qStats"></div>
+    <div class="ax-seg" role="tablist" aria-label="Show">
+      <button type="button" role="tab" data-show="requests" aria-selected="true">Requests <span id="qReqN"></span></button>
+      <button type="button" role="tab" data-show="quotes" aria-selected="false">Quotes <span id="qQuoteN"></span></button>
+    </div>
+    <div id="qList"><div class="ax-sk" style="height:220px"></div></div>
+  </section>
+</main>
+
+<!-- build or edit a quote -->
+<dialog class="dlg ax-full qa-ed" id="qEd" aria-labelledby="qEdT">
+  <div class="ax-fbar"><button class="ax-ib" type="button" data-close aria-label="Close"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-x"/></svg></button><b id="qEdT">New quote</b><span style="width:40px"></span></div>
+  <form class="f" id="qForm" novalidate>
+    <p class="ax-lbl">Client</p>
+    <div class="qa-two"><label>Name<input name="client_name" required maxlength="200" autocomplete="off"></label><label>Business<input name="client_biz" maxlength="200" autocomplete="off"></label></div>
+    <div class="qa-two"><label>Email<input name="client_email" type="email" maxlength="320" autocomplete="off"></label><label>Phone<input name="client_phone" type="tel" maxlength="60" autocomplete="off"></label></div>
+
+    <p class="ax-lbl">Project</p>
+    <label>Title<input name="title" maxlength="200" placeholder="Website revamp for Ridgeline Roofing"></label>
+    <label>Note to the client (optional)<textarea name="intro" rows="3" maxlength="4000" placeholder="Thanks for the call today. Here's everything we talked about..."></textarea></label>
+
+    <p class="ax-lbl">What's included</p>
+    <div id="qItems" class="qa-items"></div>
+    <div class="qa-add">
+      <label class="qa-pick"><span class="sr">Add from price list</span><select id="qPick"><option value="">+ Add from price list</option></select></label>
+      <button class="ax-btn sm" type="button" id="qCustom"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-plus"/></svg>Custom line</button>
+    </div>
+
+    <p class="ax-lbl">Payment</p>
+    <div class="qa-two">
+      <label>Deposit to start<select name="deposit_pct"><option value="50">50% now, 50% at launch</option><option value="25">25% now, 75% at launch</option><option value="30">30% now, 70% at launch</option><option value="100">100% up front</option></select></label>
+      <label>Monthly care (optional)<select name="care" id="qCare"><option value="">None</option></select></label>
+    </div>
+    <label>Valid until<input name="expires_on" type="date"></label>
+    <label>Good to know (shown at the bottom)<textarea name="terms" rows="4" maxlength="4000"></textarea></label>
+
+    <div class="qa-sum" id="qSum"></div>
+    <div class="msg" id="qEdMsg" role="status" hidden></div>
+    <div class="qa-btns">
+      <button class="ax-btn" type="submit" value="save">Save draft</button>
+      <button class="ax-btn pri" type="submit" value="send">Save and send</button>
+    </div>
+    <p class="ax-fine" id="qLocked" hidden>This quote was accepted, so its price is locked. Make a new quote for changes.</p>
+  </form>
+</dialog>
+
+<!-- send a quote: email it, or share the link yourself -->
+<dialog class="dlg ax-sheet" id="qShare" aria-labelledby="qShareT">
+  <h2 id="qShareT">Send quote</h2>
+  <p id="qShareLead"></p>
+  <div class="qa-link"><input id="qShareUrl" readonly aria-label="Quote link"><button class="ax-btn sm" type="button" id="qCopy">Copy</button></div>
+  <div class="qa-shr">
+    <button type="button" id="qShrNative"><span><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-share"/></svg></span>Share</button>
+    <a id="qShrMail" href="#"><span><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-mail"/></svg></span>Email</a>
+    <a id="qShrText" href="#"><span><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-text"/></svg></span>Text</a>
+    <a id="qShrView" href="#" target="_blank" rel="noopener"><span><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-eye"/></svg></span>Preview</a>
+  </div>
+  <button class="linkish dlg-x" type="button" data-close>Done</button>
+</dialog>
+
+<noscript><p style="padding:40px;color:#fff;text-align:center">This page needs JavaScript turned on.</p></noscript>
+<script src="assets/config.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/quotes.js"></script>
+</body>
+</html>

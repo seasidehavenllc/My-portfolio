@@ -641,6 +641,27 @@ function openPreview(id) {
     e.preventDefault();
     const f = new FormData(form), kind = form.dataset.kind === "onboarding" ? "New client onboarding" : "New website inquiry";
     const subject = `${kind}: ${f.get("biz") || f.get("name")}`;
+    /* quote requests go straight to the studio's Quotes page (quotes.html) and inbox; if that isn't
+       set up yet, the form falls back to the form endpoint or the visitor's email app as before */
+    if (form.dataset.kind !== "onboarding" && typeof Cloud !== "undefined" && Cloud.on) {
+      const btn = $("button[type=submit]", form);
+      if (!form.checkValidity()) { form.reportValidity(); return; }
+      btn.disabled = true;
+      try {
+        const g = k => String(f.get(k) || "").trim();
+        await Cloud.quotes("request", {
+          name: g("name"), biz: g("biz"), email: g("email"), phone: g("phone"), website: g("site"), need: g("need"), timeline: g("when"),
+          message: g("msg"), details: [g("tpl"), g("design_summary")].filter(Boolean).join("\n"), hp: g("hp"),
+          source: document.documentElement.classList.contains("in-app") ? "app" : "web"
+        });
+        form.innerHTML = `<div class="sent-ok"><h2>Got it, thank you!</h2><p>We'll reply within one business day with ideas and a fixed price. Want to talk sooner? Call or text <a href="tel:${CONFIG.phone.replace(/[^\d+]/g, "")}">${CONFIG.phone}</a>.</p></div>`;
+        return;
+      } catch (err) {
+        btn.disabled = false;
+        /* a real problem with what they typed: say so. Otherwise use the old way below. */
+        if (err.status === 400 || err.status === 429) { toast(err.message); return; }
+      }
+    }
     if (CONFIG.formEndpoint) {
       f.append("_subject", subject);
       const btn = $("button[type=submit]", form); btn.disabled = true;

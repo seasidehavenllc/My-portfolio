@@ -681,3 +681,9 @@ span.as-badge.soon:active{transform:none}
 .report-f small{color:var(--mute,#8A97A0);font-weight:400}
 .report-why label.check{flex-direction:row;align-items:center;gap:12px;font-size:.95rem;font-weight:400}
 .report-why input[type=radio]{width:18px;height:18px;margin:0;accent-color:#2EC5E0;flex:none}
+/* quote request form: a field only bots fill in, and the thank-you after sending */
+.f .hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.sent-ok{text-align:center;padding:40px 10px}
+.sent-ok h2{font-size:2rem}
+.sent-ok p{margin-top:12px}
+.sent-ok a{color:var(--aqua);white-space:nowrap}
