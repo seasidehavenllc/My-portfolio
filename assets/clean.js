@@ -45,3 +45,29 @@ function pageName() { return (location.pathname.split("/").pop() || "index").rep
   };
   D.showModal.__calm = true;
 })();
+
+/* Inside the phone app, the website's own pages (Pricing, Get a quote, Questions, Privacy, Terms...)
+   open as app screens: no website header, menu, footer or "Get the app", just a top bar with Back.
+   Add ?app=1 to any page to preview this in a browser. */
+(() => {
+  let app = /^(capacitor|ionic):$/.test(location.protocol);
+  try {
+    if (/[?&]app=1\b/.test(location.search)) sessionStorage.setItem("shs-app-preview", "1");
+    app = app || sessionStorage.getItem("shs-app-preview") === "1";
+  } catch (e) { /* private mode */ }
+  if (!app) return;
+  document.documentElement.classList.add("in-app");
+  const bar = () => {
+    if (!document.getElementById("hdr") || document.querySelector(".app-bar")) return; /* app screens have their own bar */
+    const title = (document.querySelector("main h1")?.dataset.appTitle) || document.title.split(" · ")[0].replace(/^Get a Free Quote$/, "Get a quote");
+    const b = document.createElement("div");
+    b.className = "app-bar";
+    b.innerHTML = '<button type="button" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><b></b><span></span>';
+    b.querySelector("b").textContent = title;
+    b.querySelector("button").addEventListener("click", () => {
+      if (history.length > 1) history.back(); else location.href = "dashboard.html";
+    });
+    document.body.prepend(b);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bar); else bar();
+})();
