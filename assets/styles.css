@@ -687,3 +687,23 @@ span.as-badge.soon:active{transform:none}
 .sent-ok h2{font-size:2rem}
 .sent-ok p{margin-top:12px}
 .sent-ok a{color:var(--aqua);white-space:nowrap}
+
+/* ---------- website pages opened inside the phone app (see assets/clean.js) ---------- */
+html.in-app #hdr,html.in-app body>footer,html.in-app .mobile-menu,html.in-app .to-top,html.in-app .skip,
+html.in-app .as-badge,html.in-app .f-app,html.in-app a[href="app.html"],html.in-app a[href="/app"],html.in-app .band-cta{display:none!important}
+.app-bar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(5,8,12,.72);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border-bottom:1px solid rgba(255,255,255,.07)}
+.app-bar button{width:40px;height:40px;flex:none;border:0;border-radius:50%;display:grid;place-items:center;background:#121B23;color:var(--white);cursor:pointer}
+.app-bar button svg{display:block}
+.app-bar b{flex:1;min-width:0;text-align:center;color:var(--white);font-weight:600;font-size:1.02rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-bar span{width:40px;flex:none}
+html.in-app .page-hero{padding:22px 0 28px}
+html.in-app .page-hero h1{font-size:clamp(1.9rem,8vw,2.6rem)}
+html.in-app .page-hero p{font-size:1rem;margin-top:12px}
+html.in-app .crumbs{display:none}
+html.in-app section{padding:40px 0}
+html.in-app .page-hero .blob{display:none}
+html.in-app main{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+html.in-app .wrap{padding:0 max(16px,env(safe-area-inset-left))}
+html.in-app .contact{gap:18px}
+html.in-app .contact .direct,html.in-app .contact .feat{display:none}
+html.in-app .page-hero .contact h1{max-width:none}
