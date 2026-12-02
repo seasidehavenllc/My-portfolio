@@ -13,7 +13,7 @@
 // these secrets (Supabase, Edge Functions, Secrets); until RESEND_API_KEY is there, no emails are sent
 // and messages still land in the inbox:
 //   RESEND_API_KEY   from resend.com, API keys (the same Resend account can send the sign-in emails)
-//   MAIL_FROM        the sender, on a domain verified in Resend, e.g. Seaside Haven Studios <hello@seasidehavenllc.com>
+//   MAIL_FROM        the sender, on a domain verified in Resend, e.g. Seaside Haven Studios <hello@mail.seasidehavenllc.com>
 //   DASHBOARD_URL    optional, where "Open your inbox" goes. Default https://studios.seasidehavenllc.com/dashboard.html#inbox
 // Deploy with JWT verification off (the Worker calls it with the project's publishable key).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
