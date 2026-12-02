@@ -22,7 +22,14 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const SELF = Deno.env.get("SUPABASE_URL")!.replace(/\/$/, "") + "/functions/v1/safety";
+// this function's own web address, for the Approve / Take down links. Supabase may give a function an address
+// that isn't its name (like /quick-task), so it's read from each request; "safety" until the first one.
+let SELF = Deno.env.get("SUPABASE_URL")!.replace(/\/$/, "") + "/functions/v1/safety";
+function learnSelf(req: Request) {
+  const seg = new URL(req.url).pathname.split("/").filter(Boolean);
+  const name = seg.includes("v1") ? seg[seg.indexOf("v1") + 1] : seg[0];
+  if (name && /^[a-z0-9_-]+$/i.test(name)) SELF = Deno.env.get("SUPABASE_URL")!.replace(/\/$/, "") + "/functions/v1/" + name;
+}
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const fail = (error: string, status = 400) => json({ error }, status);
@@ -184,6 +191,7 @@ async function view(u: URL) {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  learnSelf(req);
   try {
     if (req.method === "GET") {
       const u = new URL(req.url);

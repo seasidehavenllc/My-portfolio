@@ -13,7 +13,7 @@ if (/^(capacitor|ionic):$/.test(location.protocol)) {
 const Pay = (() => {
   const C = (typeof CONFIG !== "undefined" && CONFIG.cloud) || {};
   const on = !!(C.url && C.key) && (typeof CONFIG === "undefined" || CONFIG.cardCheckout !== false);
-  const fn = (C.url || "").replace(/\/$/, "") + "/functions/v1/stripe";
+  const fn = (C.url || "").replace(/\/$/, "") + "/functions/v1/" + ((C.fn && C.fn.stripe) || "stripe");
   /* inside the phone app the pages are local files, so Stripe sends people back to the website */
   const app = /^(capacitor|ionic|file):$/.test(location.protocol);
   const site = (typeof CONFIG !== "undefined" && CONFIG.siteUrl) || "";

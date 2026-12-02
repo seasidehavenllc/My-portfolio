@@ -172,7 +172,7 @@
           <small class="st-meta">${PLAN[s.plan] || s.plan} plan · owner <button class="linkish" type="button" data-member="${s.owner}">${esc(s.owner_email || "unknown")}</button></small>
           ${s.reports.length ? `<ul class="st-reps">${s.reports.slice(0, 6).map(r => `<li><b>${esc(REASONS[r.reason] || r.reason)}</b> · ${ago(r.created_at)}${r.details ? `<br><span>${esc(r.details)}</span>` : ""}${r.reporter_email ? `<br><small>from ${esc(r.reporter_email)}</small>` : ""}</li>`).join("")}${s.reports.length > 6 ? `<li><small>and ${s.reports.length - 6} more</small></li>` : ""}</ul>` : ""}
           <div class="ax-mact">
-            ${s.view ? `<a class="ax-btn sm" href="${esc(s.view)}" target="_blank" rel="noopener">${ic("eye")}Read page text</a>` : ""}
+            ${s.view ? `<a class="ax-btn sm" href="${esc(s.view.replace(/\/functions\/v1\/[^/?]+/, Cloud.fnUrl("safety").replace(/^https?:\/\/[^/]+/, "")))}" target="_blank" rel="noopener">${ic("eye")}Read page text</a>` : ""}
             ${can("manager") ? `${s.review !== "ok" ? `<button class="ax-btn sm pri" type="button" data-rep="ok" data-site="${s.id}">Approve: put online</button>` : ""}${s.review !== "suspended" ? `<button class="ax-btn sm danger" type="button" data-rep="suspended" data-site="${s.id}">Take down</button>` : ""}` : ""}
           </div>
         </article>`;

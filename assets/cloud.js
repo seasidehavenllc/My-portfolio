@@ -7,6 +7,8 @@
 const Cloud = (() => {
   const C = (typeof CONFIG !== "undefined" && CONFIG.cloud) || {};
   const on = !!(C.url && C.key), base = (C.url || "").replace(/\/$/, "");
+  /* a function's address: Supabase can give a function a different web address from its name (CONFIG.cloud.fn) */
+  const fnPath = name => "/functions/v1/" + ((C.fn && C.fn[name]) || name);
   /* "Keep me signed in" (the default, and always in the app) keeps the session in localStorage;
      otherwise it lives only until the browser is closed (sessionStorage). */
   const SK = "shs-session";
@@ -125,15 +127,15 @@ const Cloud = (() => {
     /* the safety check after publishing (backend/supabase/functions/safety): it switches a new free
        site on, or keeps a page that looks like a scam offline for review. Returns ok, pending, held or suspended. */
     async safetyCheck(site) {
-      try { const r = await call("/functions/v1/safety", { method: "POST", body: JSON.stringify({ action: "check", site }) }); return (r && r.review) || "ok"; }
+      try { const r = await call(fnPath("safety"), { method: "POST", body: JSON.stringify({ action: "check", site }) }); return (r && r.review) || "ok"; }
       catch (e) { return null; /* not set up yet, or no signal: the site keeps its current state */ }
     },
     /* "Report this site" (report.html); works signed out */
-    report: body => call("/functions/v1/safety", { method: "POST", headers: { Authorization: "Bearer " + C.key }, body: JSON.stringify(Object.assign({ action: "report" }, body)) }, false),
+    report: body => call(fnPath("safety"), { method: "POST", headers: { Authorization: "Bearer " + C.key }, body: JSON.stringify(Object.assign({ action: "report" }, body)) }, false),
     /* delete the account for good: the server cancels any monthly plans, then removes the account,
        its sites and their messages (backend/supabase/functions/stripe, action deleteAccount) */
     async deleteAccount() {
-      await call("/functions/v1/stripe", { method: "POST", body: JSON.stringify({ action: "deleteAccount", confirm: "DELETE" }) });
+      await call(fnPath("stripe"), { method: "POST", body: JSON.stringify({ action: "deleteAccount", confirm: "DELETE" }) });
       keep(null);
       try { localStorage.removeItem("shs-last-email"); } catch (e) { /* private mode */ }
     },
@@ -141,11 +143,12 @@ const Cloud = (() => {
        page work signed out; building quotes (quotes.html) needs the studio's own account */
     async quotes(action, body = {}) {
       const t = session ? await token() : null;
-      return call("/functions/v1/quotes", { method: "POST", headers: { Authorization: "Bearer " + (t || C.key) }, body: JSON.stringify(Object.assign({ action }, body)) }, false);
+      return call(fnPath("quotes"), { method: "POST", headers: { Authorization: "Bearer " + (t || C.key) }, body: JSON.stringify(Object.assign({ action }, body)) }, false);
     },
     /* staff tools (backend/supabase/functions/staff): whoami tells the menu and staff.html which role
        (admin, manager, support) the signed-in person has; null for everyone else */
-    staff: (action, body = {}) => call("/functions/v1/staff", { method: "POST", body: JSON.stringify(Object.assign({ action }, body)) }),
+    fnUrl: name => base + fnPath(name),
+    staff: (action, body = {}) => call(fnPath("staff"), { method: "POST", body: JSON.stringify(Object.assign({ action }, body)) }),
     async setEmail(email) { await call("/auth/v1/user?redirect_to=" + encodeURIComponent(here("dashboard.html")), { method: "PUT", body: JSON.stringify({ email }) }); },
 
     /* sites (the database only ever shows people their own) */

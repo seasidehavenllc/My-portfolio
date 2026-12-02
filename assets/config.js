@@ -50,8 +50,11 @@ const CONFIG = {
        url:     your Supabase project URL, https://<project>.supabase.co
        key:     that project's publishable key (safe to put here; it is meant for browsers)
        domain:  the domain customer sites live under, e.g. "example.com" gives joesbakery.example.com
-       portal:  optional. Leave empty: the Billing button opens Stripe's billing page by itself */
-  cloud: { url: "https://sspihydntrcmdaxjxjnu.supabase.co", key: "sb_publishable_oDyJG7fyu7TK4SmQs8sOdw_IIdUUdT6", domain: "seasidehavenllc.com", portal: "" },
+       portal:  optional. Leave empty: the Billing button opens Stripe's billing page by itself
+       fn:      the web address Supabase gave a function, when it isn't the function's own name
+                (Edge Functions, the URL column ends in /functions/v1/<this>). Missing = same as the name. */
+  cloud: { url: "https://sspihydntrcmdaxjxjnu.supabase.co", key: "sb_publishable_oDyJG7fyu7TK4SmQs8sOdw_IIdUUdT6", domain: "seasidehavenllc.com", portal: "",
+    fn: { staff: "hyper-worker", safety: "quick-task" } },
 
   /* Form inbox. Paste a form endpoint (for example from Formspree) to receive the
      quote and onboarding forms automatically. Empty = opens the visitor's email app. */
