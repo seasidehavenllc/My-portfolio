@@ -531,3 +531,6 @@ body:not(.app2) .app-top{position:sticky;z-index:40}
   dialog.dlg,dialog.dlg.wide,dialog.dlg.wide:has(.plans.three),dialog.dlg.int-dlg,dialog.dlg.sheet{width:100%;max-width:100%;left:0;right:0}
 }
 .me-list>[hidden]{display:none!important}
+/* staff role next to "Staff tools" in the account menu */
+.me-role{margin-left:6px;font-size:.74rem;font-weight:600;color:var(--sea);letter-spacing:.01em}
+.me-role:empty{display:none}

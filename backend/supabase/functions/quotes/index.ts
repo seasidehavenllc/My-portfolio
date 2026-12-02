@@ -7,13 +7,16 @@
 //   POST {action:"decline", token, reason}      the client says no thanks
 // Paying the deposit and the balance happens in the `stripe` function (action "quotePay").
 //
-// Admin only (signed in with an account whose email is in ADMIN_ACCOUNTS, or ADMIN_EMAIL):
-//   whoami, list, save, send, requestStatus, requestBalance, markPaid, cancel, remove
+// Staff only (roles from migration 0009, the same rules as the staff function):
+//   customer service: list, requestStatus (see requests and quotes, close or reopen a request)
+//   manager, admin:   save, send, requestBalance, markPaid, cancel, remove
+//   whoami tells the page which of those the signed-in person has.
 //
 // Secrets (Supabase, Edge Functions, Secrets):
 //   ADMIN_EMAIL      already set for the safety function: new requests and accepted quotes are emailed here,
-//                    and an account signed in with this email can build quotes.
-//   ADMIN_ACCOUNTS   optional: other sign-in emails that may build quotes, separated by commas.
+//                    and an account signed in with this email is always an admin.
+//   ADMIN_ACCOUNTS   optional: other sign-in emails that are always admins, separated by commas.
+//                    Everyone else is added on the Staff page (staff.html).
 //   RESEND_API_KEY, MAIL_FROM   the same ones the forms function uses. Without them nothing is emailed,
 //                    but every request still lands in quotes.html and you can send quote links yourself.
 //   SITE_URL         optional, default https://studios.seasidehavenllc.com/ (where quote links point)
@@ -63,11 +66,18 @@ async function caller(req: Request) {
   const { data } = await db.auth.getUser(t);
   return data?.user ?? null;
 }
-function isAdmin(user: { email?: string; email_confirmed_at?: string | null } | null) {
-  if (!user?.email || !user.email_confirmed_at) return false;
-  const list = [Deno.env.get("ADMIN_EMAIL") ?? "", Deno.env.get("ADMIN_ACCOUNTS") ?? ""].join(",")
+// The same rules live in the staff function; change both together.
+type Role = "support" | "manager" | "admin";
+const RANK: Record<Role, number> = { support: 1, manager: 2, admin: 3 };
+async function roleOf(user: { email?: string; email_confirmed_at?: string | null } | null): Promise<Role | null> {
+  if (!user?.email || !user.email_confirmed_at) return null;
+  const email = user.email.toLowerCase();
+  const owners = [Deno.env.get("ADMIN_EMAIL") ?? "", Deno.env.get("ADMIN_ACCOUNTS") ?? ""].join(",")
     .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
-  return list.includes(user.email.toLowerCase());
+  if (owners.includes(email)) return "admin";
+  const { data, error } = await db.from("staff").select("role").eq("email", email).maybeSingle();
+  if (error) return null; // migration 0009 not run yet: only the owner accounts above
+  return (data?.role as Role) ?? null;
 }
 async function sha(text: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -148,7 +158,7 @@ async function request(req: Request, b: Record<string, unknown>) {
 async function view(req: Request, b: Record<string, unknown>) {
   const q = await byToken(b.token);
   // you can preview your own drafts from quotes.html, and doing so doesn't count as the client viewing it
-  const preview = b.preview === true && isAdmin(await caller(req));
+  const preview = b.preview === true && !!(await roleOf(await caller(req)));
   if (!q || (!preview && (q.status === "draft" || q.status === "cancelled"))) return fail("This quote isn't available. Please contact us for an up-to-date one.", 404);
   if (q.status === "sent" && !preview) {
     const now = new Date().toISOString();
@@ -282,9 +292,13 @@ async function markPaid(b: Record<string, unknown>) {
 
 async function admin(req: Request, b: Record<string, unknown>) {
   const user = await caller(req);
-  if (b.action === "whoami") return json({ admin: isAdmin(user) });
+  const role = await roleOf(user);
+  // admin: may build and send quotes (manager or admin). role: what the page shows.
+  if (b.action === "whoami") return json({ admin: !!role && RANK[role] >= RANK.manager, role });
   if (!user) return fail("Please sign in again.", 401);
-  if (!isAdmin(user)) return fail("Only the studio account can do that.", 403);
+  if (!role) return fail("Quotes are for Seaside Haven staff only.", 403);
+  if (!["list", "requestStatus"].includes(String(b.action)) && RANK[role] < RANK.manager)
+    return fail("Customer service can see quotes and close requests. Ask a manager to build, send or change a quote.", 403);
   switch (b.action) {
     case "list": return await list();
     case "save": return await save(b);

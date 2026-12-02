@@ -171,10 +171,31 @@ What it does:
 Setup, in this order:
 1. **Database.** SQL Editor, paste the whole of `supabase/migrations/0008_quotes.sql`, **Run**.
 2. **New function.** Edge Functions, **Deploy a new function**, name it `quotes`, paste in `supabase/functions/quotes/index.ts`, turn **Verify JWT** off, Deploy. It uses the secrets you already have (`ADMIN_EMAIL`, `SAFETY_SECRET`, and `RESEND_API_KEY` / `MAIL_FROM` once Resend is set up).
-3. **Your sign-in.** Quotes open for the account whose email is `ADMIN_EMAIL`. If you sign in to the app with a different email, add a secret `ADMIN_ACCOUNTS` with that email (several are fine, separated by commas).
+3. **Your sign-in.** Quotes open for the account whose email is `ADMIN_EMAIL` (and, after step 12, for managers and customer service you add on the Staff page). If you sign in to the app with a different email, add a secret `ADMIN_ACCOUNTS` with that email (several are fine, separated by commas).
 4. **Redeploy `stripe`** with the new file, so it can take quote deposits and balances (Verify JWT off, as before).
 
 Prices in the quote builder's price list are in `assets/quotes.js` (`CATALOG` and `CARE`); keep them in step with `pricing.html`. Amounts are always worked out on the server from the quote's lines, so a client can't change what they pay.
+
+### 12. Staff roles (one time, about 5 minutes)
+
+Give your team their own sign-ins instead of sharing yours. Everyone signs in with their own account; what they see depends on their role:
+
+| | Customer service | Manager | Admin |
+|---|---|---|---|
+| Find members by email or site, see their sites, plan and reports | ✓ | ✓ | ✓ |
+| Send a member a password reset, leave notes on their account | ✓ | ✓ | ✓ |
+| See reported and held sites, read a page's text safely | ✓ | ✓ | ✓ |
+| See quote requests and quotes, close a request | ✓ | ✓ | ✓ |
+| Approve or take down a site, open a member's billing in Stripe | | ✓ | ✓ |
+| Build, send and withdraw quotes, mark them paid | | ✓ | ✓ |
+| Add, change and remove staff, see the activity log | | | ✓ |
+
+`ADMIN_EMAIL` (and anyone in `ADMIN_ACCOUNTS`) is always an admin, the owner, and can't be removed from the app, so you can never lock yourself out. Everyone else is added on the **Staff** page (account menu, **Staff tools**, **Team**): type the email they sign in with and pick a role. If they don't have an account yet, they make one with that email; the role works once the email is confirmed. Once Resend is set up, they get a welcome email.
+
+Setup, in this order:
+1. **Database.** SQL Editor, paste the whole of `supabase/migrations/0009_staff.sql`, **Run**.
+2. **New function.** Edge Functions, **Deploy a new function**, name it `staff`, paste in `supabase/functions/staff/index.ts`, turn **Verify JWT** off, Deploy. It uses the secrets you already have.
+3. **Redeploy `quotes`** with the new file (Verify JWT off, as before), so managers and customer service can open Quotes.
 
 ## Good to know
 

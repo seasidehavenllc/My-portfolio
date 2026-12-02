@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Staff · Seaside Haven Studios</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#05080C">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/styles.css">
+<link rel="stylesheet" href="assets/dash.css">
+<link rel="stylesheet" href="assets/quotes.css">
+<link rel="stylesheet" href="assets/staff.css">
+<script src="assets/clean.js"></script>
+</head>
+<body class="app2">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="x-back" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="x-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="x-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="x-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="x-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="x-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="x-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="x-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="x-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></symbol>
+  <symbol id="x-quote" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></symbol>
+  <symbol id="x-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<header class="ax-top">
+  <a class="ax-ib" href="dashboard.html" aria-label="Back to my sites"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-back"/></svg></a>
+  <b class="qa-title">Staff</b>
+  <span class="ax-pill sea" id="sRole" hidden></span>
+  <span class="ax-sp"></span>
+  <a class="ax-btn sm" href="quotes.html" id="sQuotes" hidden><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-quote"/></svg>Quotes</a>
+</header>
+
+<main class="ax-main" id="main">
+  <div class="msg" id="sMsg" role="status" hidden></div>
+  <section class="ax-view on" aria-label="Staff tools" id="sBody" hidden>
+    <div class="ax-seg st-seg" role="tablist" aria-label="Show">
+      <button type="button" role="tab" data-show="members" aria-selected="true">Members</button>
+      <button type="button" role="tab" data-show="reports" aria-selected="false">Reports <span id="sRepN"></span></button>
+      <button type="button" role="tab" data-show="team" aria-selected="false" data-min="admin" hidden>Team</button>
+      <button type="button" role="tab" data-show="log" aria-selected="false" data-min="admin" hidden>Activity</button>
+    </div>
+
+    <!-- customer service: find a member -->
+    <div class="st-pane" data-pane="members">
+      <form class="st-search" id="sFind" role="search">
+        <svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-search"/></svg>
+        <input id="sQ" type="search" placeholder="Email, site name or address" aria-label="Find a member" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </form>
+      <div id="sMembers" class="st-list"><div class="ax-card ax-empty sm"><h2>Find a member</h2><p>Search by their email, or by their site's name, address or domain, to see their account, sites and plan.</p></div></div>
+    </div>
+
+    <!-- reported and held sites -->
+    <div class="st-pane" data-pane="reports" hidden><div id="sReports" class="st-list"></div></div>
+
+    <!-- admin: who is on staff -->
+    <div class="st-pane" data-pane="team" hidden>
+      <form class="ax-card st-add f" id="sAdd" novalidate>
+        <p class="ax-lbl">Add someone</p>
+        <label>Email they sign in with<input name="email" type="email" required maxlength="320" autocomplete="off" autocapitalize="off" placeholder="name@example.com"></label>
+        <label>Name (optional)<input name="name" maxlength="120" autocomplete="off"></label>
+        <label>Role<select name="role">
+          <option value="support">Customer service</option>
+          <option value="manager">Manager</option>
+          <option value="admin">Admin</option>
+        </select></label>
+        <p class="ax-fine" id="sRoleHelp"></p>
+        <div class="msg" id="sAddMsg" role="status" hidden></div>
+        <button class="ax-btn pri" type="submit"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-plus"/></svg>Add to staff</button>
+      </form>
+      <div id="sTeam" class="st-list"></div>
+    </div>
+
+    <!-- admin: what staff did -->
+    <div class="st-pane" data-pane="log" hidden><div id="sLog" class="ax-card ax-grp st-log"></div></div>
+  </section>
+</main>
+
+<!-- one member -->
+<dialog class="dlg ax-full st-mem" id="sMem" aria-labelledby="sMemT">
+  <div class="ax-fbar"><button class="ax-ib" type="button" data-close aria-label="Close"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><use href="#x-x"/></svg></button><b id="sMemT">Member</b><span style="width:40px"></span></div>
+  <div class="msg" id="sMemMsg" role="status" hidden></div>
+  <div id="sMemBody"></div>
+</dialog>
+
+<noscript><p style="padding:40px;color:#fff;text-align:center">This page needs JavaScript turned on.</p></noscript>
+<script src="assets/config.js"></script>
+<script src="assets/cloud.js"></script>
+<script src="assets/staff.js"></script>
+</body>
+</html>
