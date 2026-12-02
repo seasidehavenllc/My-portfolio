@@ -1,0 +1,77 @@
+/* =====================================================================
+   SEASIDE HAVEN STUDIOS — staff tools (staff.html)
+   Builds on styles.css, the app shell in dash.css and quotes.css.
+   ===================================================================== */
+.ax-top #sRole{margin-left:4px}
+.st-seg{overflow-x:auto;scrollbar-width:none;margin-bottom:0}
+.st-seg::-webkit-scrollbar{display:none}
+.st-seg button{flex:none}
+.st-pane{display:grid;gap:14px}
+.st-pane[hidden]{display:none}
+.st-list{display:grid;gap:12px}
+.st-none{color:var(--mu2);font-size:.88rem;margin:0 4px}
+.st-fine{text-align:left;margin:0 4px}
+
+.st-search{position:relative;display:flex;align-items:center}
+.st-search .xi{position:absolute;left:14px;width:18px;height:18px;color:var(--mu2);pointer-events:none}
+.st-search input{width:100%;height:48px;padding:0 16px 0 42px;border:0;border-radius:14px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--l1);color:var(--ink);font:inherit;font-size:1rem}
+.st-search input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--sea)}
+
+.st-rows>a,.st-rows>button,.st-rows>.st-tm{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer}
+.st-rows>.st-tm{cursor:default}
+.st-rows>a:hover,.st-rows>button:hover{background:var(--s2)}
+.st-rows>a>.xi,.st-rows>button>.xi{width:16px;height:16px;color:var(--mu2);flex:none}
+.st-av{width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--s3);color:var(--ink);font-weight:700;font-size:.85rem}
+.st-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.st-mid b{font-weight:600;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-mid small{color:var(--muted);font-size:.8rem;overflow:hidden;text-overflow:ellipsis}
+.st-tm select{flex:none;width:auto;max-width:46%;height:36px;padding:0 10px;border:0;border-radius:10px;background:var(--s3);color:var(--ink);font:inherit;font-size:.84rem}
+.st-tm select option{color:#000}
+.st-tm .ax-ib{flex:none}
+
+.st-add{padding:18px;display:grid;gap:14px}
+.st-add .ax-lbl{margin:0 0 -4px}
+.st-add .ax-fine{text-align:left}
+
+.st-site{padding:16px;display:grid;gap:6px}
+.st-site .qa-rtop b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-addr{display:inline-flex;align-items:center;gap:6px;color:var(--aqua);font-size:.86rem;text-decoration:none;word-break:break-all}
+.st-addr .xi{width:15px;height:15px;flex:none}
+span.st-addr{color:var(--muted)}
+.st-meta{color:var(--muted);font-size:.8rem;line-height:1.45}
+.st-meta .linkish{font-size:inherit;padding:0}
+.st-warn{color:#FFB49E}
+.st-site .ax-mact{margin-top:6px}
+.st-rep.held{box-shadow:inset 0 0 0 1px rgba(255,196,87,.45)}
+.st-reps{list-style:none;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--s2);display:grid;gap:8px;font-size:.84rem;color:var(--ink)}
+.st-reps span{color:var(--muted);white-space:pre-wrap;word-break:break-word}
+.st-reps small{color:var(--mu2)}
+.ax-btn.danger{background:rgba(255,122,89,.14);color:#FFB49E}
+
+.st-mem #sMemBody{display:grid;gap:18px;padding-bottom:30px}
+.st-mem .ax-lbl{margin:4px 4px -8px}
+.st-head{display:flex;align-items:center;gap:14px}
+.st-head>div{min-width:0}
+.st-head b{display:block;font-size:1.02rem;color:var(--ink);word-break:break-all}
+.st-head small{color:var(--muted);font-size:.82rem;line-height:1.45}
+.st-quick{display:flex;flex-wrap:wrap;gap:8px}
+.st-note{display:grid;gap:8px}
+.st-note textarea{min-height:70px!important}
+.st-note button{justify-self:end}
+.st-notes{display:grid;gap:8px}
+.st-n{padding:12px 14px}
+.st-n p{margin:0 0 4px;color:var(--ink);font-size:.92rem;white-space:pre-wrap;word-break:break-word}
+.st-n small{color:var(--mu2);font-size:.78rem}
+.st-n .linkish{font-size:inherit;padding:0}
+
+.st-log .st-lg{padding:12px 14px}
+.st-log .st-mid b{white-space:normal}
+.st-tm .st-mid small{white-space:nowrap}
+.st-ctl{display:flex;align-items:center;gap:8px;flex:none}
+.st-ctl select{max-width:none}
+@media(max-width:560px){
+  .st-rows>.st-tm:has(.st-ctl){flex-wrap:wrap}
+  .st-tm:has(.st-ctl) .st-mid{flex-basis:calc(100% - 46px)}
+  .st-ctl{width:100%;padding-left:46px}
+  .st-ctl select{flex:1}
+}

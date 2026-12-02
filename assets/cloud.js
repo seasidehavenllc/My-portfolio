@@ -143,6 +143,9 @@ const Cloud = (() => {
       const t = session ? await token() : null;
       return call("/functions/v1/quotes", { method: "POST", headers: { Authorization: "Bearer " + (t || C.key) }, body: JSON.stringify(Object.assign({ action }, body)) }, false);
     },
+    /* staff tools (backend/supabase/functions/staff): whoami tells the menu and staff.html which role
+       (admin, manager, support) the signed-in person has; null for everyone else */
+    staff: (action, body = {}) => call("/functions/v1/staff", { method: "POST", body: JSON.stringify(Object.assign({ action }, body)) }),
     async setEmail(email) { await call("/auth/v1/user?redirect_to=" + encodeURIComponent(here("dashboard.html")), { method: "PUT", body: JSON.stringify({ email }) }); },
 
     /* sites (the database only ever shows people their own) */

@@ -1,7 +1,8 @@
 /* =====================================================================
    SEASIDE HAVEN STUDIOS — quotes for studio clients (quotes.html)
-   Only for the studio's own account (ADMIN_EMAIL / ADMIN_ACCOUNTS in
-   the quotes function). Shows "Get a quote" requests from the website
+   For staff (roles on staff.html): managers and admins build and send
+   quotes; customer service sees requests and quotes and can close a
+   request, but can't change prices. Shows "Get a quote" requests from the website
    and the app, builds priced quotes from the price list or custom lines,
    and sends the client a private link (quote.html) where they accept
    and pay the deposit by card. Works the same in the app.
@@ -45,11 +46,13 @@
   const user = await Cloud.user();
   if (!user) { location.replace("account.html?next=" + encodeURIComponent(pageName() + location.search)); return; }
 
-  let requests = [], quotes = [], show = "requests";
+  let requests = [], quotes = [], show = "requests", canEdit = true;
+  try { const w = await Cloud.quotes("whoami"); canEdit = !!(w && w.admin); } catch (e) { /* the list call below explains */ }
+  if (!canEdit) { $("#qNew").hidden = true; say(msg, "You can see requests and quotes, and close requests. A manager or admin builds, sends and changes quotes.", "info"); }
   try { await reload(); }
   catch (e) {
     $("#qList").innerHTML = "";
-    say(msg, e.status === 403 ? `Quotes are for the studio's own account. You're signed in as ${user.email}. Sign in with the email set as ADMIN_EMAIL (or listed in ADMIN_ACCOUNTS) in Supabase.` : e.message, e.status === 403 ? "info" : "err");
+    say(msg, e.status === 403 ? `Quotes are for Seaside Haven staff. You're signed in as ${user.email}. Ask an admin to add this email on the Staff page.` : e.message, e.status === 403 ? "info" : "err");
     $("#qNew").hidden = true; return;
   }
   async function reload() {
@@ -89,18 +92,18 @@
         ${r.details ? `<details><summary>Design details</summary><pre>${esc(r.details)}</pre></details>` : ""}
         <div class="qa-contact"><a href="mailto:${esc(r.email)}">${ic("mail")}${esc(r.email)}</a>${r.phone ? `<a href="tel:${esc(r.phone.replace(/[^\d+]/g, ""))}">${ic("phone")}${esc(r.phone)}</a>` : ""}${r.website ? `<a href="${/^https?:/i.test(r.website) ? "" : "https://"}${esc(r.website)}" target="_blank" rel="noopener">${ic("link")}${esc(r.website)}</a>` : ""}</div>
         ${made.length ? `<small class="qa-made">${made.map(q => `Quote #${q.number} · ${STATUS[q.status][0]}`).join(" · ")}</small>` : ""}
-        <div class="ax-mact"><button class="ax-btn sm pri" type="button" data-act="fromReq">${ic("quote")}Make a quote</button>${r.status === "closed" ? `<button class="ax-btn sm" type="button" data-act="reopen">Reopen</button><button class="ax-btn sm" type="button" data-act="delReq">Delete</button>` : `<button class="ax-btn sm" type="button" data-act="close">Close</button>`}</div>
+        <div class="ax-mact">${canEdit ? `<button class="ax-btn sm pri" type="button" data-act="fromReq">${ic("quote")}Make a quote</button>` : ""}${r.status === "closed" ? `<button class="ax-btn sm" type="button" data-act="reopen">Reopen</button>${canEdit ? `<button class="ax-btn sm" type="button" data-act="delReq">Delete</button>` : ""}` : `<button class="ax-btn sm" type="button" data-act="close">Close</button>`}</div>
       </article>`;
     }).join("");
   }
   function quoteHtml() {
-    if (!quotes.length) return `<div class="ax-card ax-empty sm"><h2>No quotes yet</h2><p>Make one from a request, or start fresh with New quote.</p><button class="ax-btn pri" type="button" data-act="new">${ic("plus")}New quote</button></div>`;
+    if (!quotes.length) return `<div class="ax-card ax-empty sm"><h2>No quotes yet</h2>${canEdit ? `<p>Make one from a request, or start fresh with New quote.</p><button class="ax-btn pri" type="button" data-act="new">${ic("plus")}New quote</button>` : `<p>Quotes a manager sends show up here.</p>`}</div>`;
     return quotes.map(q => {
       const [label, tone] = STATUS[q.status] || [q.status, ""];
       const expired = q.expires_on && ["sent", "viewed"].includes(q.status) && new Date(q.expires_on + "T23:59:59") < new Date();
       const trail = [["Sent", q.sent_at], ["Viewed", q.viewed_at], ["Accepted", q.accepted_at], ["Deposit", q.deposit_paid_at], ["Balance asked", q.balance_requested_at], ["Paid", q.paid_at], ["Declined", q.declined_at]].filter(([, d]) => d).map(([t, d]) => `${t} ${day(d)}`).join(" · ");
       const bal = q.total_cents - q.deposit_cents;
-      const acts = {
+      let acts = {
         draft: [["send", "Send", "pri"], ["edit", "Edit"], ["preview", "Preview"], ["del", "Delete"]],
         sent: [["share", "Share link", "pri"], ["edit", "Edit"], ["preview", "Preview"], ["cancel", "Withdraw"]],
         viewed: [["share", "Share link", "pri"], ["edit", "Edit"], ["preview", "Preview"], ["cancel", "Withdraw"]],
@@ -111,6 +114,7 @@
         declined: [["edit", "Edit and resend"], ["copy", "Copy as new"], ["del", "Delete"]],
         cancelled: [["copy", "Copy as new"], ["del", "Delete"]]
       }[q.status] || [];
+      if (!canEdit) acts = acts.filter(([a]) => a === "share" || a === "preview").map(([a, t]) => [a, t]);
       return `<article class="ax-card qa-q" data-quote="${q.id}">
         <div class="qa-rtop"><span class="qa-no">#${q.number} · ${esc(q.client_biz || q.client_name)}</span><span class="ax-pill ${tone}">${expired ? "Expired" : label}</span></div>
         <b class="qa-qt">${esc(q.title)}</b>
@@ -280,5 +284,5 @@
 
   /* from the "Make a quote" button in a request email */
   const want = new URLSearchParams(location.search).get("request");
-  if (want) { const r = requests.find(x => x.id === want); if (r) edit(null, r); }
+  if (want && canEdit) { const r = requests.find(x => x.id === want); if (r) edit(null, r); }
 })();
