@@ -47,6 +47,67 @@
   document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
   $("#dOut").addEventListener("click", async () => { await Cloud.signOut(); location.replace("account.html"); });
 
+  /* ---------- contact us: help with the app or a site, a custom website quote, anything else.
+     Goes to the quotes function like the website's contact form, so it lands on the studio's
+     Quotes page and in its inbox (by email through Resend), with the account and site attached. ---------- */
+  const ct = $("#dCtForm"), ctTopics = {
+    help: { need: "App or site help", lbl: "How can we help?", ph: "Tell us what's going on. The more detail the better, like what you tapped and what happened." },
+    quote: { lbl: "Tell us about your business", ph: "What you do, who your customers are, and anything you love or hate about your current site." },
+    other: { need: "General question", lbl: "Your message", ph: "Ask us anything." }
+  };
+  let ctTopic = "help";
+  const ctSet = t => {
+    ctTopic = t;
+    document.querySelectorAll("#dContact [data-topic]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.topic === t)));
+    ct.querySelectorAll("[data-for]").forEach(el => { el.hidden = el.dataset.for !== t || (t === "help" && !sites.length && !!el.querySelector("[name=site]")); });
+    $("#dCtMsgLbl").textContent = ctTopics[t].lbl;
+    ct.elements.msg.placeholder = ctTopics[t].ph;
+    $("#dContactT").textContent = t === "quote" ? "Get a quote" : "Contact us";
+  };
+  document.querySelectorAll("#dContact [data-topic]").forEach(b => b.addEventListener("click", () => ctSet(b.dataset.topic)));
+  document.querySelectorAll("[data-contact]").forEach(b => b.addEventListener("click", () => {
+    say($("#dCtMsg"), "");
+    $("#dCtBody").hidden = false; $("#dCtDone").hidden = true;
+    const meta = user.user_metadata || {};
+    let saved = ""; try { saved = localStorage.getItem("shs-ct-name") || ""; } catch (e) { /* private mode */ }
+    if (!ct.elements.name.value) ct.elements.name.value = meta.full_name || meta.name || saved;
+    if (!ct.elements.email.value) ct.elements.email.value = user.email || "";
+    ct.elements.site.innerHTML = sites.map(s => `<option value="${esc(s.id)}">${esc(s.name || s.slug)}</option>`).join("") + `<option value="">Not about a site</option>`;
+    if (cur) ct.elements.site.value = cur.id;
+    ctSet(b.dataset.contact);
+    $("#dContact").showModal();
+  }));
+  ct.addEventListener("submit", async e => {
+    e.preventDefault();
+    const g = k => String(ct.elements[k].value || "").trim(), btn = $(".ct-send", ct);
+    if (!g("name")) return say($("#dCtMsg"), "Please add your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(g("email"))) return say($("#dCtMsg"), "Please add an email address we can reply to.");
+    if (ctTopic !== "quote" && !g("msg")) return say($("#dCtMsg"), "Please write a short message so we know how to help.");
+    const site = ctTopic === "help" && sites.find(s => s.id === g("site"));
+    const plat = window.Capacitor && Capacitor.getPlatform ? { ios: "iPhone app", android: "Android app" }[Capacitor.getPlatform()] : "";
+    const details = [
+      "Account: " + (user.email || "") + (g("email").toLowerCase() !== String(user.email || "").toLowerCase() ? " (reply to " + g("email") + ")" : ""),
+      site ? `Site: ${site.name || site.slug} · ${addrOf(site)} · ${{ free: "Free", owned: "Owned" }[site.plan] || (isPro(site) ? "Pro" : "Website")} plan` : "",
+      "Sent from: " + (plat || (document.documentElement.classList.contains("in-app") ? "the app" : "the dashboard"))
+    ].filter(Boolean).join("\n");
+    btn.disabled = true; say($("#dCtMsg"), "");
+    try {
+      await Cloud.quotes("request", {
+        name: g("name"), email: g("email"), phone: ctTopic === "quote" ? g("phone") : "",
+        biz: ctTopic === "quote" ? g("biz") : (site ? site.name || "" : ""), website: ctTopic === "quote" ? g("website") : (site ? addrOf(site) : ""),
+        need: ctTopics[ctTopic].need || g("need"), timeline: ctTopic === "quote" ? g("when") : "",
+        message: g("msg"), details, hp: g("hp"), source: "app"
+      });
+      try { localStorage.setItem("shs-ct-name", g("name")); } catch (e2) { /* private mode */ }
+      ct.elements.msg.value = "";
+      $("#dCtTo").textContent = g("email");
+      $("#dCtBody").hidden = true; $("#dCtDone").hidden = false;
+      $("#dContact").scrollTop = 0;
+    } catch (err) {
+      say($("#dCtMsg"), err.status === 400 || err.status === 429 ? err.message : "Couldn't send just now. Please try again, or call or text us at (434) 233-0231.");
+    } finally { btn.disabled = false; }
+  });
+
   /* ---------- app shell: one site at a time, tabs for Home, Inbox, Design and Manage ---------- */
   const when = d => d ? new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
   const ago = d => { const m = Math.round((Date.now() - new Date(d)) / 60000); return m < 1 ? "now" : m < 60 ? m + " min" : m < 1440 ? Math.round(m / 60) + " hr" : m < 10080 ? new Date(d).toLocaleDateString(undefined, { weekday: "short" }) : new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric" }); };

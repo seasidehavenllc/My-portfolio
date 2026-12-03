@@ -145,13 +145,15 @@ async function request(req: Request, b: Record<string, unknown>) {
   };
   const { data, error } = await db.from("quote_requests").insert(row).select("id").single();
   if (error) { console.error(error); return fail("Couldn't send your request. Please try again, or email us.", 500); }
-  const lines = [["Business", row.biz], ["Email", email], ["Phone", row.phone], ["Website", row.website], ["Needs", row.need], ["Timeline", row.timeline]]
+  // "Contact us" in the app sends help and general questions here too, so they land in the same list
+  const help = row.need === "App or site help" || row.need === "General question";
+  const lines = [[help ? "Site" : "Business", row.biz], ["Email", email], ["Phone", row.phone], ["Website", row.website], ["Needs", row.need], ["Timeline", row.timeline]]
     .filter(([, v]) => v).map(([k, v]) => `<b>${k}:</b> ${esc(v)}`).join("<br>");
-  later(mail(adminTo(), `Quote request: ${row.biz || name}`,
-    `<h2 style="margin:0 0 6px">New quote request</h2><p style="margin:0 0 14px;color:#555">${esc(name)}${row.source === "app" ? " · from the app" : ""}</p><p>${lines}</p>` +
+  later(mail(adminTo(), help ? `${row.need === "General question" ? "Question" : "Help request"}: ${name}` : `Quote request: ${row.biz || name}`,
+    `<h2 style="margin:0 0 6px">${help ? (row.need === "General question" ? "New question" : "New help request") : "New quote request"}</h2><p style="margin:0 0 14px;color:#555">${esc(name)}${row.source === "app" ? " · from the app" : ""}</p><p>${lines}</p>` +
     (row.message ? `<blockquote style="margin:14px 0;padding:12px 16px;background:#f4f6f7;border-radius:10px;white-space:pre-wrap">${esc(row.message)}</blockquote>` : "") +
     (row.details ? `<pre style="white-space:pre-wrap;font:13px/1.5 ui-monospace,monospace;color:#444">${esc(row.details)}</pre>` : "") +
-    button(`${SITE}quotes.html?request=${data.id}`, "Make a quote"), email));
+    button(`${SITE}quotes.html?request=${data.id}`, help ? "Open in Quotes" : "Make a quote"), email));
   return json({ ok: true });
 }
 
