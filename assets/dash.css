@@ -535,6 +535,25 @@ body:not(.app2) .app-top{position:sticky;z-index:40}
 .me-role{margin-left:6px;font-size:.74rem;font-weight:600;color:var(--sea);letter-spacing:.01em}
 .me-role:empty{display:none}
 
+   Phone browsers get the website, not the app. The phone rules above
+   (full-width tab bar, bottom sheets with a grab handle, a full-screen
+   account page) are the iPhone app's look, so on the website they are
+   put back to the desktop design, just narrower. html.in-app is set by
+   assets/clean.js inside the app (or with ?app=1 to preview it).
+   ===================================================================== */
+html:not(.in-app) .ax-tabs{left:50%;right:auto;bottom:calc(12px + env(safe-area-inset-bottom));width:min(480px,calc(100% - 24px));transform:translateX(-50%);border-radius:24px;border:1px solid var(--l2);padding:8px;box-shadow:0 20px 50px -10px rgba(0,0,0,.7)}
+@media(max-width:759px){
+  html:not(.in-app) .ax-new{display:inline-flex;white-space:nowrap;height:36px;padding:0 12px;font-size:.85rem}
+  html:not(.in-app) .ax-site b{max-width:38vw}
+}
+@media(max-width:700px){
+  html:not(.in-app) dialog.dlg,html:not(.in-app) dialog.dlg.wide,html:not(.in-app) dialog.dlg.int-dlg,html:not(.in-app) dialog.dlg.sheet,html:not(.in-app) dialog.dlg.wide:has(.plans.three){width:calc(100% - 24px)!important;max-width:560px!important;margin:auto!important;border-radius:22px;padding:24px 20px;max-height:calc(100dvh - 48px);border-top:0}
+  html:not(.in-app) .app2 .dlg::before{display:none}
+  html:not(.in-app) .app2 .dlg[open]{animation:axPop .4s var(--out)}
+  html:not(.in-app) .app2 .ax-full{position:fixed;inset:0;margin:auto;width:calc(100% - 24px);max-width:520px;height:fit-content;border-radius:22px;max-height:calc(100dvh - 48px);padding:14px 20px 20px;background:rgba(13,20,27,.9);border:0;overflow:auto}
+  html:not(.in-app) .app2 .ax-full[open]{animation:axPop .4s var(--out)}
+}
+=======
 /* contact us (account > Help): a native-looking form, grouped rows like iOS Settings */
 .ct-lead{margin:6px 4px 18px;color:var(--muted);font-size:.93rem;line-height:1.5}
 .ct-seg{margin:0 0 22px;overflow-x:auto;scrollbar-width:none}
@@ -565,3 +584,5 @@ form.f.ct-form textarea{display:block;min-height:140px;margin-bottom:18px;border
 .ct-done p{color:var(--muted);max-width:32ch}
 .ct-done b{color:var(--ink);overflow-wrap:anywhere}
 .ct-done .btn{margin-top:14px;min-width:180px;justify-content:center}
+
+/* ==============================================================

@@ -57,6 +57,9 @@ function pageName() { return (location.pathname.split("/").pop() || "index").rep
   } catch (e) { /* private mode */ }
   if (!app) return;
   document.documentElement.classList.add("in-app");
+  /* app screens don't pinch-zoom; the website does, like any website */
+  const vp = document.querySelector('meta[name="viewport"]');
+  if (vp && !/user-scalable/.test(vp.content)) vp.content += ", maximum-scale=1, user-scalable=no";
   const bar = () => {
     if (!document.getElementById("hdr") || document.querySelector(".app-bar")) return; /* app screens have their own bar */
     const title = (document.querySelector("main h1")?.dataset.appTitle) || document.title.split(" · ")[0].replace(/^Get a Free Quote$/, "Get a quote");
