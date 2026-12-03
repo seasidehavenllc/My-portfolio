@@ -60,71 +60,43 @@ function toast(text) {
   const mb = $("#menuBtn"), mm = $("#mobileMenu");
   if (!mb || !mm) return;
 
-  const ic = d => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const I = {
-    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
-    tag: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 01-2.8 0L3 13V3h10l7.6 7.6a2 2 0 010 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/>',
-    chat: '<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>',
-    grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
-    pen: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>',
-    redo: '<path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/>',
-    lab: '<path d="M9 3h6M10 3v6L4 19a1 1 0 001 2h14a1 1 0 001-2l-6-10V3"/>',
-    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
-    mobile: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
-    phone: '<path d="M22 16.9v3a2 2 0 01-2.2 2 19.8 19.8 0 01-8.6-3.1 19.5 19.5 0 01-6-6A19.8 19.8 0 012.1 4.2 2 2 0 014.1 2h3a2 2 0 012 1.7c.1.9.4 1.8.7 2.7a2 2 0 01-.5 2.1L8 9.8a16 16 0 006 6l1.3-1.3a2 2 0 012.1-.4c.9.3 1.8.6 2.7.7a2 2 0 011.7 2z"/>',
-    x: '<path d="M6 6l12 12M18 6L6 18"/>',
-    chev: '<path d="M9 6l6 6-6 6"/>'
-  };
-  const here = pageName();
-  const cur = h => h === here ? ' aria-current="page"' : "";
-  const signedIn = (() => { try { return !!localStorage.getItem("shs-session"); } catch (e) { return false; } })();
-  const cloud = CONFIG.cloud && CONFIG.cloud.url && CONFIG.cloud.key;
-  const row = (h, i, t) => `<a class="mm-row" href="${h}"${cur(h)}><span class="mm-i">${ic(I[i])}</span><span>${t}</span>${ic(I.chev)}</a>`;
-  const tile = (h, i, t, sub) => `<a class="mm-tile" href="${h}"${cur(h)}><span class="mm-i">${ic(I[i])}</span><b>${t}</b><small>${sub}</small></a>`;
+  /* The phone menu is the desktop menu, stacked: the same links in the same order, the same
+     Services dropdown, the same "Get a free quote" button. It drops down under the header like a
+     normal website menu, so a phone browser gets the website, not the app. */
+  const links = $("nav.links", hdr);
+  if (!links) return;
+  const chev = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const panel = document.createElement("div");
+  panel.className = "mm-panel";
+  [...links.children].forEach(n => {
+    if (n.matches("a")) { const a = n.cloneNode(true); a.className = "mm-link"; panel.appendChild(a); return; }
+    const dp = n.querySelector(".dd-panel");
+    if (!dp) return;
+    const open = !!dp.querySelector('[aria-current="page"]');
+    const g = document.createElement("div");
+    g.className = "mm-group" + (open ? " open" : "");
+    g.innerHTML = `<button class="mm-link mm-dd" type="button" aria-expanded="${open}">${(n.querySelector(".dd-btn").textContent || "Services").trim()}${chev}</button><div class="mm-sub"></div>`;
+    [...dp.children].forEach(c => g.lastChild.appendChild(c.cloneNode(true)));
+    g.firstChild.addEventListener("click", () => { const o = g.classList.toggle("open"); g.firstChild.setAttribute("aria-expanded", o); });
+    panel.appendChild(g);
+  });
+  const quote = $(".nav-r .btn", hdr);
+  if (quote) { const q = quote.cloneNode(true); q.className = "btn btn-white mm-quote"; panel.appendChild(q); }
+  mm.replaceChildren(panel);
+  document.body.appendChild(mm);   /* out of the header, so the dim backdrop can cover the page */
 
-  mm.innerHTML = `
-    <div class="mm-sheet" role="dialog" aria-modal="true" aria-label="Menu">
-      <div class="mm-top"><span class="mm-brand"><img src="assets/logo.svg" alt="" width="26" height="26">Menu</span>
-        <button class="mm-x" type="button" aria-label="Close menu">${ic(I.x)}</button></div>
-      <div class="mm-body">
-        <div class="mm-cta">
-          <a class="mm-main" href="contact.html">Get a free quote</a>
-          <a class="mm-alt" href="editor.html">Or build it yourself from $${(CONFIG.editorPrice && CONFIG.editorPrice.monthly) || 5}/mo</a>
-        </div>
-        <p class="mm-h">Services</p>
-        <div class="mm-tiles">
-          ${tile("templates.html", "grid", "Templates", "54 designs")}
-          ${tile("editor.html", "pen", "Site editor", "Free to try")}
-          ${tile("revamp.html", "redo", "Revamp", "40% off")}
-          ${tile("showcase.html", "lab", "Skills lab", "Live demos")}
-        </div>
-        <p class="mm-h">Explore</p>
-        <div class="mm-list">
-          ${row("index.html", "home", "Home")}
-          ${row("pricing.html", "tag", "Pricing")}
-          ${row("faq.html", "help", "Questions")}
-          ${row("contact.html", "chat", "Contact us")}
-          ${row("app.html", "mobile", "Get the app")}
-        </div>
-      </div>
-      <div class="mm-foot">
-        ${cloud ? `<a class="mm-acct" href="${signedIn ? "dashboard.html" : "account.html"}"><span class="mm-av">${ic(I.user)}</span><span><b>${signedIn ? "My sites" : "Sign in"}</b><small>${signedIn ? "Edit and publish your sites" : "Or create a free account"}</small></span>${ic(I.chev)}</a>` : ""}
-        <a class="mm-call" data-href="tel" href="tel:${CONFIG.phone.replace(/[^\d+]/g, "")}">${ic(I.phone)}<span>${CONFIG.phone}</span></a>
-      </div>
-    </div>`;
-  document.body.appendChild(mm);   /* out of the header, so it can cover the whole screen */
-
+  const icon = mb.innerHTML, x = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const set = o => {
+    if (o) mm.style.setProperty("--mm-top", Math.max(0, hdr.getBoundingClientRect().bottom) + "px");
     mm.classList.toggle("open", o);
     mb.setAttribute("aria-expanded", o);
+    mb.setAttribute("aria-label", o ? "Close menu" : "Open menu");
+    mb.innerHTML = o ? x : icon;
     document.documentElement.classList.toggle("mm-on", o);
-    if (o) setTimeout(() => $(".mm-x", mm).focus(), 50); else mb.focus({ preventScroll: true });
   };
   mb.addEventListener("click", () => set(!mm.classList.contains("open")));
-  $(".mm-x", mm).addEventListener("click", () => set(false));
   mm.addEventListener("click", e => { if (e.target === mm || e.target.closest("a")) set(false); });   /* tap outside, or follow a link */
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && mm.classList.contains("open")) set(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && mm.classList.contains("open")) { set(false); mb.focus(); } });
   addEventListener("resize", () => { if (innerWidth > 1000 && mm.classList.contains("open")) set(false); });
 })();
 

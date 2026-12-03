@@ -522,55 +522,28 @@ html.in-app .announce,html.in-app .promo{display:none}
 /* never zoom on double-tap, and taps fire immediately */
 html,body,*{touch-action:manipulation}
 
-/* ---------- phone menu: a sheet that slides in from the right ---------- */
-.mobile-menu{position:fixed;inset:0;z-index:90;display:flex;justify-content:flex-end;background:rgba(2,4,7,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .28s var(--ease),visibility .28s}
+/* ---------- phone menu: the desktop menu, stacked, dropping down under the header ---------- */
+.mobile-menu{position:fixed;inset:var(--mm-top,64px) 0 0;z-index:49;display:block;padding:8px 12px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:rgba(2,4,7,.55);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 .mobile-menu.open{opacity:1;visibility:visible}
 html.mm-on,html.mm-on body{overflow:hidden}
 html.mm-on .to-top{opacity:0;visibility:hidden}
-.mm-sheet{position:relative;display:flex;flex-direction:column;width:min(400px,88vw);height:100%;background:var(--bg-2);box-shadow:-30px 0 60px -20px rgba(0,0,0,.8),inset 1px 0 0 var(--line);transform:translateX(100%);transition:transform .34s cubic-bezier(.32,.72,0,1);padding-top:env(safe-area-inset-top)}
-.mobile-menu.open .mm-sheet{transform:none}
-.mm-top{flex:none;display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px 22px}
-.mm-brand{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--white);font-size:1.05rem}
-.mm-x{width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--panel-2);color:var(--white);cursor:pointer}
-.mm-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:6px 16px 18px}
-.mm-cta{display:grid;gap:4px;padding:16px;border-radius:18px;background:linear-gradient(160deg,rgba(46,197,224,.16),rgba(46,197,224,.04));box-shadow:inset 0 0 0 1px rgba(46,197,224,.22)}
-.mm-main{display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:14px;background:var(--white);color:#05080C;font-weight:600;text-decoration:none}
-.mm-main:active{background:#DCE3E6}
-.mm-alt{display:block;text-align:center;padding:10px 0 2px;font-size:.88rem;color:var(--aqua);text-decoration:none;font-weight:500}
-.mm-h{margin:22px 6px 10px;font-size:.72rem;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
-.mm-tiles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.mm-tile{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none;transition:background .2s}
-.mm-tile .mm-i{margin-bottom:10px}
-.mm-tile b{color:var(--white);font-weight:600;font-size:.95rem}
-.mm-tile small{color:var(--muted);font-size:.8rem}
-.mm-tile:active,.mm-row:active{background:var(--panel-2)}
-.mm-i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:rgba(46,197,224,.12);color:var(--aqua)}
-.mm-list{display:grid;gap:2px;padding:6px;border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
-.mm-row{display:flex;align-items:center;gap:14px;padding:8px 10px;border-radius:12px;text-decoration:none;color:var(--white);font-weight:500}
-.mm-row span:nth-child(2){flex:1}
-.mm-row > svg{color:var(--muted);width:16px;height:16px}
-.mm-row[aria-current="page"],.mm-tile[aria-current="page"]{background:rgba(46,197,224,.1);box-shadow:inset 0 0 0 1px rgba(46,197,224,.3)}
-.mm-foot{flex:none;display:grid;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg-2)}
-.mm-acct{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);text-decoration:none}
-.mm-acct > span:nth-child(2){flex:1;display:flex;flex-direction:column}
-.mm-acct b{color:var(--white);font-weight:600;font-size:.95rem}
-.mm-acct small{color:var(--muted);font-size:.8rem}
-.mm-acct > svg{color:var(--muted);width:16px;height:16px}
-.mm-av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--white);color:#05080C}
-.mm-call{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px;color:var(--text);font-size:.88rem;text-decoration:none}
-.mm-call svg{width:16px;height:16px;color:var(--aqua)}
+html.mm-on #hdr{background:rgba(5,8,12,.97);box-shadow:0 1px 0 var(--line)}
+.mm-panel{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;max-width:520px;margin:0 auto;padding:8px;border-radius:18px;background:#0A1016;box-shadow:0 0 0 1px var(--line-2),0 30px 70px rgba(0,0,0,.6);transform:translateY(-6px);transition:transform .2s}
+.mobile-menu.open .mm-panel{transform:none}
+.mm-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 14px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;font-size:1rem;font-weight:500;text-align:left;text-decoration:none;cursor:pointer;transition:background .2s,color .2s}
+.mm-link:hover,.mm-link[aria-current="page"]{color:var(--white);background:var(--panel-2)}
+.mm-dd svg{color:var(--muted);transition:transform .2s}
+.mm-group.open .mm-dd svg{transform:rotate(180deg)}
+.mm-sub{display:none;flex-direction:column;gap:2px;margin:2px 0 6px;padding:6px;border-radius:14px;background:rgba(255,255,255,.03);box-shadow:inset 0 0 0 1px var(--line)}
+.mm-group.open .mm-sub{display:flex}
+.mm-sub a{display:flex;align-items:center;gap:14px;padding:10px;border-radius:12px;text-decoration:none;transition:background .2s}
+.mm-sub a:hover,.mm-sub a[aria-current="page"]{background:var(--panel-2)}
+.mm-sub b{display:block;color:var(--white);font-weight:600;font-size:.95rem}
+.mm-sub small{color:var(--muted);font-size:.83rem}
+.mm-sub .dd-foot{margin-top:4px;border-top:1px solid var(--line);border-radius:0 0 12px 12px;justify-content:space-between;font-size:.88rem;font-weight:600;color:var(--aqua)}
+.mm-quote{margin-top:8px;width:100%;justify-content:center}
 @media(min-width:1001px){.mobile-menu{display:none}}
-@media(prefers-reduced-motion:reduce){.mobile-menu,.mm-sheet{transition:none}}
-.mm-tile{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:12px}
-.mm-tile .mm-i{grid-row:1/3;margin:0;width:36px;height:36px}
-.mm-tile b{font-size:.9rem;line-height:1.2}
-.mm-tile small{font-size:.76rem;line-height:1.2}
-/* the smallest phones: icon above the words, so names like "Templates" never break */
-@media(max-width:360px){.mm-sheet{width:94vw}.mm-body{padding-left:12px;padding-right:12px}.mm-tiles{gap:8px}.mm-tile{grid-template-columns:1fr;row-gap:2px}.mm-tile .mm-i{grid-row:auto;margin-bottom:8px}}
-.mm-h{margin:18px 6px 8px}
-.mm-row{padding:6px 10px}
-.mm-row .mm-i{width:34px;height:34px}
-.mm-cta{padding:12px}
+@media(prefers-reduced-motion:reduce){.mobile-menu,.mm-panel{transition:none}}
 
 /* ===================================================================
    App feel, shared by the website and the app's pages so both match
@@ -590,15 +563,7 @@ input[type="checkbox"].sw:checked::after,form.f label.check input[type="checkbox
 @media(prefers-reduced-motion:reduce){.btn:active{transform:none}}
 header.scrolled{background:rgba(5,8,12,.55);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:0 1px 0 var(--l1)}
 .menu-btn{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--l1);transition:transform .15s var(--out)}
-.menu-btn:active,.mm-x:active{transform:scale(.9)}
-.mobile-menu{background:rgba(2,4,7,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.mm-sheet{background:rgba(12,19,25,.86);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);transition:transform .55s var(--spring)}
-.mm-foot{background:transparent}
-.mm-tile,.mm-row,.mm-acct,.mm-main{transition:transform .15s var(--out),background .2s}
-.mm-tile:active,.mm-row:active,.mm-acct:active,.mm-main:active{transform:scale(.96)}
-.mm-list,.mm-tile,.mm-acct{background:var(--s1);box-shadow:inset 0 0 0 1px var(--l1)}
-.mobile-menu.open .mm-body>*{animation:appRise .5s var(--out) both}
-.mobile-menu.open .mm-body>:nth-child(2){animation-delay:.04s}.mobile-menu.open .mm-body>:nth-child(3){animation-delay:.08s}.mobile-menu.open .mm-body>:nth-child(4){animation-delay:.12s}.mobile-menu.open .mm-body>:nth-child(n+5){animation-delay:.16s}
+.menu-btn:active{transform:scale(.9)}
 
 /* ---------- the iPhone app: App Store badge, footer band, app.html ---------- */
 .as-badge{display:inline-flex;align-items:center;gap:10px;height:54px;padding:0 20px 0 16px;border-radius:14px;background:#000;color:#fff;text-decoration:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28);transition:transform .15s var(--out),box-shadow .2s}
